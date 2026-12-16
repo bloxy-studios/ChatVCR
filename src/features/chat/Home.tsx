@@ -97,7 +97,6 @@ export function Composer({
 							.filter(Boolean)
 							.join(" ")
 							.trim();
-						edit(brief);
 						setModal({ type: "video", url: link.url, brief });
 					}}
 					onChange={(e) => edit(e.target.value)}

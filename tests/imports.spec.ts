@@ -3,6 +3,19 @@ import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
 const draft = (page: Page) => page.getByLabel("Message", { exact: true });
+const pasteVideo = (page: Page) =>
+	draft(page).evaluate((el) => {
+		const paste = new ClipboardEvent("paste", {
+			clipboardData: new DataTransfer(),
+			bubbles: true,
+			cancelable: true,
+		});
+		paste.clipboardData?.setData(
+			"text/plain",
+			"Make a script from https://youtu.be/VCRdemo0101?t=3",
+		);
+		el.dispatchEvent(paste);
+	});
 const search = (page: Page) =>
 	page.getByPlaceholder("Search your library or paste a YouTube link");
 const browse = (page: Page, name: string) =>
@@ -88,6 +101,31 @@ test("link, cancel, resume an interrupted job and unlink safely", async ({
 	await browse(page, "Channels");
 	await expect(page.locator(".channel-head")).toHaveCount(3);
 });
+test("a canceled video paste preserves the selected draft until confirmation", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const input = draft(page);
+	const original = "Keep this draft";
+	await input.fill(original);
+	for (const cancel of ["Cancel", "Escape"]) {
+		await input.evaluate((el: HTMLTextAreaElement) =>
+			el.setSelectionRange(5, 9),
+		);
+		await pasteVideo(page);
+		await expect(button(page, "Use video")).toBeEnabled();
+		if (cancel === "Escape") await page.keyboard.press(cancel);
+		else await button(page, cancel).click();
+		await expect(input).toBeFocused();
+		await expect(input).toHaveValue(original);
+		await expect(page.locator(".reference")).toHaveCount(0);
+	}
+	await input.selectText();
+	await pasteVideo(page);
+	await button(page, "Use video").click();
+	await expect(input).toHaveValue("Make a script from");
+	await expect(page.locator(".reference")).toContainText("00:03");
+});
 test("one resolver for pasted briefs, plus, Library and workspace search", async ({
 	page,
 }) => {
@@ -118,18 +156,7 @@ test("one resolver for pasted briefs, plus, Library and workspace search", async
 	await button(page, "Use video").click();
 	await expect(draft(page)).toBeFocused();
 	await expect(button(page, "Work")).toHaveAttribute("aria-pressed", "true");
-	await draft(page).evaluate((el) => {
-		const paste = new ClipboardEvent("paste", {
-			clipboardData: new DataTransfer(),
-			bubbles: true,
-			cancelable: true,
-		});
-		paste.clipboardData?.setData(
-			"text/plain",
-			"Make a script from https://youtu.be/VCRdemo0101?t=3",
-		);
-		el.dispatchEvent(paste);
-	});
+	await pasteVideo(page);
 	await button(page, "Use video").click();
 	await expect(draft(page)).toHaveValue("Make a script from");
 	await expect(page.locator(".reference")).toHaveCount(1);
