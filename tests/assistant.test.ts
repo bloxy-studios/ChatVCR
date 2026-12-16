@@ -620,6 +620,25 @@ test("an opening and a full script with an opening keep distinct scopes", () => 
 	expect(short.outputs?.[0].content).toContain("00:00 – 00:06 · Cold open");
 	expect(short.outputs?.[0].content).toContain("fossils");
 });
+test("a cold open script names one opening, while separate deliverables stay separate", () => {
+	for (const text of [
+		"Write a 6-second cold open script.",
+		"Write a 6-second cold-open script for a 30-second video.",
+		"Draft the script for a 6-second cold open.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.outputs?.map((o) => o.name)).toEqual(["Cold open"]);
+		expect(result.text).toContain("00:00 – 00:06 · Cold open");
+		expect(result.text).not.toContain("Payoff");
+		expect(result.text).not.toContain("Loop");
+	}
+	const both = answer({
+		...base,
+		mode: "work",
+		text: "Create a script and storyboard with a cold open.",
+	});
+	expect(both.outputs?.map((o) => o.kind)).toEqual(["Script", "Storyboard"]);
+});
 test("short Work scripts fit their shot times at the selected narration pace", () => {
 	for (const { topic, pace } of [
 		{ topic: "fossils", pace: 125 },

@@ -28,10 +28,11 @@ const formats: [AssetKind, string, RegExp][] = [
 ];
 const oceanTopic =
 	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
+const durationPattern =
+	/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi;
+
 function requestedTiming(text: string, openingOnly: boolean) {
-	const durations = text.matchAll(
-		/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi,
-	);
+	const durations = text.matchAll(durationPattern);
 	// A request can specify both the opening length and the whole video length.
 	let opening = openingOnly ? 10 : undefined;
 	let video: number | undefined;
@@ -41,7 +42,7 @@ function requestedTiming(text: string, openingOnly: boolean) {
 		);
 		if (
 			openingOnly &&
-			/^\s+cold open\b/i.test(text.slice(match.index + match[0].length))
+			/^\s+cold[ -]open\b/i.test(text.slice(match.index + match[0].length))
 		)
 			opening = Math.max(1, Math.min(600, seconds));
 		else video ??= seconds;
@@ -477,6 +478,19 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	const source = clause.search(/\b(?:use|using|from|based on)\b/i);
 	return source >= 0 && !creation.test(clause.slice(source)) ? "using" : join;
 }
+function onlyColdOpen(intent: string): boolean {
+	// "Cold open script" and "script for a cold open" name the same
+	// deliverable. A "script with a cold open" still requests a full script.
+	const output = intent.replace(durationPattern, " ").replace(/\s+/g, " ");
+	const rest = output.replace(
+		/\b(?:(?:script|narration) for (?:(?:a|the|this|my) )?)?cold[ -]open(?: (?:script|narration))?\b/i,
+		"",
+	);
+	return (
+		rest !== output && !formats.some(([, , pattern]) => pattern.test(rest))
+	);
+}
+
 function workIntent(text: string) {
 	// In a source list, "along with" joins inputs. In an output request
 	// it joins outputs ("make video prompts along with the storyboard").
@@ -489,8 +503,7 @@ function workIntent(text: string) {
 		);
 	const requested = formats.filter(([, , pattern]) => pattern.test(intent));
 	const complete = /complete package|all outputs|full package/i.test(text);
-	const openingOnly =
-		!complete && !requested.length && /\bcold open\b/i.test(intent);
+	const openingOnly = !complete && onlyColdOpen(intent);
 	const kinds = complete
 		? formats
 		: requested.length || openingOnly
