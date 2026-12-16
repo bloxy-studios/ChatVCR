@@ -294,7 +294,7 @@ function fitLine(seconds: number, pace: number, ...options: string[]) {
 	return options.find((line) => wordCount(line) * 60 <= seconds * pace) ?? "";
 }
 
-function coldOpen(brief: Brief, seconds: number): string {
+function coldOpen(brief: Brief, seconds: number, direction?: string): string {
 	const pace = wordsPerMinute(brief.voice) ?? defaultPace;
 	const line = fitLine(
 		seconds,
@@ -305,10 +305,13 @@ function coldOpen(brief: Brief, seconds: number): string {
 		"Watch.",
 	);
 	const words = wordCount(line);
+	const cut = direction
+		? `End ${direction}.`
+		: "Cut to the title just before the reveal.";
 	return [
 		`00:00 – ${clock(seconds)} · Cold open`,
 		line,
-		`On screen · Open tight on ${brief.topic}. Cut to the title just before the reveal.`,
+		`On screen · Open tight on ${brief.topic}. ${cut}`,
 		`${words} words · about ${Math.ceil((words * 60) / pace)} seconds at ${pace} wpm.`,
 	]
 		.filter(Boolean)
@@ -532,6 +535,9 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	const source = clause.search(/\b(?:use|using|from|based on)\b/i);
 	return source >= 0 && !creation.test(clause.slice(source)) ? "using" : join;
 }
+// "Ending on a close-up" describes the cut. "An ending" names another beat.
+const endingDirection =
+	/,\s*ending\s+((?!(?:and|then|plus|followed by)\b)[^,;.!?\n]+)/i;
 function onlyColdOpen(intent: string): boolean {
 	const output = intent.replace(durationPattern, " ").replace(/\s+/g, " ");
 	// "Script for a cold open" can name the opening alone or introduce a
@@ -549,7 +555,7 @@ function onlyColdOpen(intent: string): boolean {
 		return false;
 	const after = output.slice(opening.index + opening[0].length);
 	const nextItem = /^(?:, *| (?:and|plus|then|followed by) )(.+)/i.exec(
-		after,
+		after.replace(endingDirection, ""),
 	)?.[1];
 	if (
 		nextItem &&
@@ -663,7 +669,11 @@ export function compose(request: Request): Reply {
 	const timing = requestedTiming(request.text, openingOnly);
 	const brief = briefFor(request, requestedTopic, timing, board);
 	if (timing.standalone) {
-		const text = coldOpen(brief, Math.min(brief.duration, timing.standalone));
+		const text = coldOpen(
+			brief,
+			Math.min(brief.duration, timing.standalone),
+			endingDirection.exec(request.text)?.[1].trim(),
+		);
 		return {
 			brief,
 			text,

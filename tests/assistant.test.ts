@@ -628,10 +628,16 @@ test("a cold open script names one opening, while separate deliverables stay sep
 		"Draft a script for a 6-second cold open about a film's final scene.",
 		"Draft a 6-second cold open, start with a scene at night.",
 		"Draft a 6-second cold open script, echo the final scene.",
+		"Write a 6-second cold open script, ending on a close-up.",
+		"Write a 6-second cold open, ending with a cut to black.",
+		"Write a 6-second cold open, ending just before the reveal.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.outputs?.map((o) => o.name)).toEqual(["Cold open"]);
 		expect(result.text).toContain("00:00 – 00:06 · Cold open");
+		const direction = text.split(", ending ")[1];
+		if (direction)
+			expect(result.outputs?.[0].content).toContain(`End ${direction}`);
 		expect(result.text).not.toContain("Payoff");
 		expect(result.text).not.toContain("Loop");
 	}
@@ -648,6 +654,8 @@ test("a script that lists a cold open alongside other beats includes the full se
 		"Write the full 45-second script for a cold open and the rest of the story.",
 		"Write a script for a cold open and a final scene.",
 		"Draft narration for the cold-open followed by the reveal.",
+		"Write a script for a cold open and an ending on a cliffhanger.",
+		"Draft a script for a cold open, ending, and payoff.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.outputs?.map((o) => o.name)).toEqual(["Script"]);
