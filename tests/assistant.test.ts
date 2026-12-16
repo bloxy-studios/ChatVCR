@@ -725,6 +725,9 @@ test("scene and shot lengths do not set the runtime of a full video", () => {
 		"Write a script with two scenes of 5 seconds each for a 30-second Short.",
 		"Write a script with a 5-second shot, then a reveal. Make it 30 seconds.",
 		"Write a 30-second script with two 5-second scenes.",
+		"Using a 5-second video clip, write a 30-second script.",
+		"Write a script using a 5-second video clip. Make it 30 seconds.",
+		"Using 5 seconds of archival footage, draft a script lasting 30 seconds.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.brief?.duration).toBe(30);

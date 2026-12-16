@@ -46,6 +46,15 @@ function durationScope(
 	)
 		return "total";
 	if (/^cold[ -]open\b/i.test(after)) return "opening";
+	// A source can imply the runtime only when no target length is given.
+	if (
+		/^(?:of\s+)?(?:(?:archival|archive|source|video|film|audio|stock)\s+)*(?:clips?|footage|excerpts?)\b/i.test(
+			after,
+		) ||
+		(/\b(?:using|use|from|with|based on)(?: (?:a|an|the|my))?$/i.test(before) &&
+			/^(?:of )?(?:video|film|audio)\b/i.test(after))
+	)
+		return "source";
 	if (
 		/^(?:video|film|short|reel|episode|script|storyboard|shot list)\b/i.test(
 			after,
@@ -88,7 +97,7 @@ function requestedTiming(text: string, openingOnly: boolean) {
 		else lengths[scope] ??= seconds;
 	}
 	return {
-		video: lengths.total ?? lengths.video ?? lengths.other,
+		video: lengths.total ?? lengths.video ?? lengths.other ?? lengths.source,
 		standalone: openingOnly ? (lengths.opening ?? 10) : undefined,
 		firstCut: lengths.opening,
 	};
