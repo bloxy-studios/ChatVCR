@@ -60,6 +60,32 @@ test("open all thirteen fixture previews, use every source group and keep the ch
 	await expect(message(page)).toHaveValue("keep this brief");
 	await expect(page.locator(".title")).toHaveText(ocean);
 });
+test("copying a storyboard includes all panels, timed shots and production notes", async ({
+	page,
+}) => {
+	await browse(page, ocean);
+	const answer = page
+		.locator(".answer")
+		.filter({ has: page.locator(".comparison") });
+	await page.evaluate(() => {
+		let copied = "";
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				writeText: async (value: string) => {
+					copied = value;
+				},
+				readText: async () => copied,
+			},
+		});
+	});
+	await answer.getByRole("button", { name: "Copy answer" }).click();
+	const text = await page.evaluate(() => navigator.clipboard.readText());
+	for (const line of await answer
+		.locator(".comparison b, .comparison > div > div, td, p")
+		.allTextContents()) {
+		expect(text).toContain(line);
+	}
+});
 test("restore the scroll anchor and side chat across collections, tabs and width changes", async ({
 	page,
 }) => {

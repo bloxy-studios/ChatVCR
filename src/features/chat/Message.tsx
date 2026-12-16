@@ -46,12 +46,18 @@ function textOf(m: Message) {
 	return [
 		m.text,
 		m.comparison?.map((i) => i.name).join(", "),
+		m.storyboard
+			?.map(({ time, image, camera, sound }) =>
+				[time, image, camera, sound].join("\t"),
+			)
+			.join("\n"),
 		m.intro,
 		m.table &&
 			[m.table.headers, ...m.table.rows]
 				.map((row) => row.join("\t"))
 				.join("\n"),
 		...(m.paragraphs ?? []),
+		...(m.notes ?? []),
 		m.description,
 		m.list?.join("\n"),
 		m.linkLabel,
