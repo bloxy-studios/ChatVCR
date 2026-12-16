@@ -166,6 +166,34 @@ test("a new package and its prompts follow the requested topic with an unrelated
 	]);
 	expect(conversion.outputs?.[0].content).toContain("Boot lands");
 });
+test("a storyboard named as the input does not add a new storyboard output", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const text of [
+		"Make video prompts from the attached storyboard",
+		"Convert this storyboard to video prompts",
+		"Using my selected storyboard, write video prompts",
+		"Use the saved shot list to create video prompts",
+		"Make video prompts based on the revised storyboard",
+	]) {
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.outputs?.map((item) => item.kind)).toEqual(["Video prompts"]);
+		expect(result.outputs?.[0].content).toContain(
+			"Boot lands. Sand flashes blue.",
+		);
+		expect(result.outputs?.[0].content).toContain("00:37 – 00:45");
+	}
+	const fresh = answer({
+		...base,
+		...selection,
+		mode: "work",
+		text: "Make a storyboard and video prompts about fireflies",
+	});
+	expect(fresh.outputs?.map((item) => item.kind)).toEqual([
+		"Storyboard",
+		"Video prompts",
+	]);
+	expect(fresh.outputs?.[1].content).toContain("fireflies");
+});
 test("convert the saved storyboard into one prompt per original shot", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const result = answer({

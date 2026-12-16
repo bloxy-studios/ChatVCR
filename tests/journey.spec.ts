@@ -140,8 +140,9 @@ test("Work uses the selected Library storyboard to produce video prompts", async
 		.filter({ hasText: "Five-shot storyboard" })
 		.click();
 	await button(page, "Use in Work").click();
-	await input(page).fill("Turn this storyboard into video prompts");
+	await input(page).fill("Make video prompts from the attached storyboard");
 	await input(page).press("Enter");
+	await expect(page.locator(".answer .attachment")).toHaveCount(1);
 	await page.locator(".answer .attachment").click();
 	const prompts = page.getByLabel("Edit draft");
 	await expect(prompts).toHaveValue(/Boot lands\. Sand flashes blue\./);

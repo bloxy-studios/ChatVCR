@@ -333,13 +333,14 @@ function write(
 	}
 }
 export function compose(request: Request): Reply {
-	const destination = request.text.match(
-		/\b(?:turn|convert|transform)\b.*?\binto\s+(.+)/i,
-	)?.[1];
+	// Strip the source phrase before matching the requested output types.
 	const intent = request.text.replace(
-		/\b(?:from|for|using|based on) (?:this |the |my |that |saved )*storyboard\b/i,
-		"",
+		/\b(?:from|for|use|using|with|based\s+on)\s+(?:(?:this|the|my|that|our|saved|attached|selected|edited|current|revised|existing)\s+)*(?:storyboard|shot\s+list)\b/gi,
+		" ",
 	);
+	const destination = intent.match(
+		/\b(?:(?:turn|convert|transform)\b.*?\binto|(?:storyboard|shot list)\s+to)\s+(.+)/i,
+	)?.[1];
 	const target = destination ?? intent;
 	const requested = formats.filter(([, , pattern]) => pattern.test(target));
 	const kinds = /complete package|all outputs|full package/i.test(request.text)
