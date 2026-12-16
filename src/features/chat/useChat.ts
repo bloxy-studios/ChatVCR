@@ -31,6 +31,13 @@ interface Draft {
 type Pending = Record<string, AbortController>;
 const blank: Draft = { text: "", mode: "work", references: [] };
 
+function lastUserReferences(messages: Message[]): Reference[] {
+	for (let i = messages.length - 1; i >= 0; i--) {
+		if (messages[i].role === "user") return messages[i].references ?? [];
+	}
+	return [];
+}
+
 function useMessages(
 	{ active, temporary, client, data, local }: Store,
 	chat?: Chat,
@@ -103,6 +110,7 @@ export function useChat(store: Store) {
 				tags: [],
 				outputs: privateOutputs,
 				sources: [],
+				references: lastUserReferences(local),
 				brief: privateBrief,
 			}
 		: saved;

@@ -86,8 +86,11 @@ export function SideChat({
 	thread: SideThread;
 	change: (next: SideThread) => void;
 }) {
-	const { data } = useResources();
-	const chat = data.chats.find((c) => c.id === thread.chatId);
+	const { data, chat: current } = useResources();
+	const chat =
+		current?.id === thread.chatId
+			? current
+			: data.chats.find((c) => c.id === thread.chatId);
 	function send() {
 		const prompt = thread.draft.trim();
 		if (!prompt) return;

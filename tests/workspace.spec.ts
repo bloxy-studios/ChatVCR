@@ -124,6 +124,30 @@ test("restore the scroll anchor and side chat across collections, tabs and width
 	await button(page, "Jump to latest").click();
 	await expect(page.getByText("Open voice direction")).toBeInViewport();
 });
+test("a temporary side chat uses the private conversation's last submitted excerpts", async ({
+	page,
+}) => {
+	await button(page, "Temporary chat").click();
+	await browse(page, "Channels");
+	await page.locator(".channel-head").first().click();
+	await button(page, "Ask in Chat").click();
+	await message(page).fill("Compare these two private hooks");
+	await message(page).press("Enter");
+	await expect(page.locator(".citations button")).toHaveCount(2);
+	await button(page, "Open workspace").click();
+	await button(page, "Side chat").click();
+	const side = page.getByLabel("Side chat message");
+	await side.fill("Compare the private openings");
+	await side.press("Enter");
+	await expect(page.locator(".side-chat")).toContainText(
+		"Both open on the glow",
+	);
+	await browse(page, "New chat");
+	await expect(page.locator(".reference")).toHaveCount(0);
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(
+		/private (hooks|openings)/,
+	);
+});
 test("temporary workspace edits and side chat disappear without losing regular drafts", async ({
 	page,
 }) => {
