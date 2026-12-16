@@ -205,8 +205,17 @@ function wordsPerMinute(voice: string) {
 	const match = voice.match(/\b([1-9]\d{1,2})\s*(?:wpm|words per minute)\b/i);
 	return match ? Number(match[1]) : undefined;
 }
+function wordCount(line: string) {
+	return line.match(/\S+/g)?.length ?? 0;
+}
+
+// Keep complete lines. A very short cut can carry the caption alone.
+function fitLine(seconds: number, pace: number, ...options: string[]) {
+	return options.find((line) => wordCount(line) * 60 <= seconds * pace) ?? "";
+}
+
 function script(brief: Brief, shots: Shot[], ocean: boolean): string {
-	const lines = ocean
+	const full = ocean
 		? [
 				"Who switched on the sand?",
 				"Maya lifts her boot. A little constellation appears where the sole pressed down.",
@@ -223,17 +232,28 @@ function script(brief: Brief, shots: Shot[], ocean: boolean): string {
 				"Now bring the whole picture back. Follow the chain from that first small change to the result. Would you have noticed it on the first pass?",
 				"Back where we started, the clue was there all along. Can you spot it now?",
 			];
-	const words = lines.join(" ").split(/\s+/).length;
+	const short = ocean
+		? [
+				"Glowing sand?",
+				"Maya steps back.",
+				"Her footprint flashes blue.",
+				"Moving water makes tiny plankton glow.",
+				"Watch her step.",
+			]
+		: [
+				"See that?",
+				`Look at ${brief.topic}.`,
+				"One tiny detail gives the game away.",
+				"Pull back. That shape repeats across the whole scene.",
+				"Did you catch the first one?",
+			];
+	const cues = ["Watch.", "Right there.", "Spot it?", "Zoom out.", "Again?"];
 	const pace = wordsPerMinute(brief.voice) ?? defaultPace;
+	const lines = shots.map((shot, i) =>
+		fitLine(shot.end - shot.start, pace, full[i], short[i], cues[i]),
+	);
+	const words = wordCount(lines.join(" "));
 	const spoken = Math.ceil((words * 60) / pace);
-	const check =
-		spoken > brief.duration
-			? "Trim about " +
-				Math.ceil(words - (brief.duration * pace) / 60) +
-				" words before recording."
-			: "Allow " +
-				(brief.duration - spoken) +
-				" seconds for action and pauses.";
 	const captions = ocean
 		? [
 				"Light underfoot",
@@ -252,15 +272,16 @@ function script(brief: Brief, shots: Shot[], ocean: boolean): string {
 						["Hook", "Setup", "Discovery", "Payoff", "Loop"][i],
 					lines[i],
 					`On screen · ${captions[i]}`,
-				].join("\n"),
+				]
+					.filter(Boolean)
+					.join("\n"),
 			)
 			.join("\n\n") +
 		"\n\n" +
 		words +
 		" words · about " +
 		spoken +
-		` seconds at ${pace} wpm. ` +
-		check +
+		` seconds at ${pace} wpm. Allow ${brief.duration - spoken} seconds for action and pauses.` +
 		"\n" +
 		brief.ending
 	);

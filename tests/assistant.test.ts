@@ -595,6 +595,41 @@ test("reuse a saved voice with no video and no fabricated evidence", () => {
 		answer({ ...base, sources, mode: "chat", text: "Compare the hooks" }).text,
 	).toContain("transcript");
 });
+test("short Work scripts fit their shot times at the selected narration pace", () => {
+	for (const { topic, pace } of [
+		{ topic: "fossils", pace: 125 },
+		{ topic: "the ocean", pace: 90 },
+		{ topic: "the first migration of monarch butterflies", pace: 70 },
+	]) {
+		const result = answer({
+			...base,
+			mode: "work",
+			text: `Write a 15-second horizontal script and storyboard about ${topic}.`,
+			sources: [{ ...demo.assets[2], content: `Speak at ${pace} wpm.` }],
+		});
+		const script =
+			result.outputs?.find((o) => o.kind === "Script")?.content ?? "";
+		const shots =
+			result.outputs?.find((o) => o.kind === "Storyboard")?.shots ?? [];
+		expect(shots).toHaveLength(5);
+		const beats = script.split("\n\n");
+		let words = 0;
+		for (const [i, shot] of shots.entries()) {
+			const [title, ...body] = beats[i].split("\n");
+			expect(title).toContain(interval(shot));
+			expect(body.pop()).toStartWith("On screen · ");
+			const count = body.join(" ").match(/\S+/g)?.length ?? 0;
+			expect(count * 60).toBeLessThanOrEqual((shot.end - shot.start) * pace);
+			words += count;
+		}
+		expect(words).toBeGreaterThan(0);
+		expect(script).toContain(
+			`${words} words · about ${Math.ceil((words * 60) / pace)} seconds at ${pace} wpm`,
+		);
+		expect(script).not.toContain("Trim about");
+	}
+});
+
 test("reuse saved pace and pause instructions in both the script and voice", () => {
 	const voice = "Slowly at 90 words per minute. Pause twice after the opening.";
 	const result = answer({
