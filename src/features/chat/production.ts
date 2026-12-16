@@ -349,6 +349,9 @@ function write(
 }
 const creation =
 	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
+// With an object, "storyboard" can itself be the creation verb.
+const storyboardCommand =
+	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i;
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
@@ -359,7 +362,7 @@ function outputRequest(text: string) {
 		(title) => "_".repeat(title.length),
 	);
 	const conversion =
-		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
+		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+(?:_+\s+)?(?:into|to)\s+/i.exec(
 			syntax,
 		);
 	if (!conversion) return text;
@@ -368,7 +371,9 @@ function outputRequest(text: string) {
 	const earlier = text.slice(0, conversion.index);
 	const nounRequest =
 		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b(?=\s*(?:[,;.!?\n]|$|(?:first|please|and|then|about|of|for|on|with)\b))/i;
-	return creation.test(earlier) || nounRequest.test(earlier)
+	return creation.test(earlier) ||
+		nounRequest.test(earlier) ||
+		earlier.split(/[;.!?\n]/).some((clause) => storyboardCommand.test(clause))
 		? earlier + target
 		: target;
 }
@@ -377,12 +382,7 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	const next = input.slice(index + join.length);
 	// A relative clause ("storyboard that I attached") still describes
 	// the input. A standalone pronoun is the object of a new command.
-	if (
-		/^\s+storyboard\s+(?:(?:it|the|my|our|a|an)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i.test(
-			next,
-		)
-	)
-		return join;
+	if (storyboardCommand.test(next)) return join;
 	const clause =
 		input
 			.slice(0, index)
@@ -421,10 +421,10 @@ function workIntent(text: string) {
 	const explicit = label
 		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
 		: subject;
-	// A topic reference can introduce either the actual subject or a
-	// follow-up instruction about how to film the same sequence.
+	// Require an instruction's object or direction. A production verb
+	// alone can also be part of a subject such as "Focus groups".
 	const instruction =
-		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\b/i;
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
 	const requestedTopic =
 		explicit &&
 		!/^(?:it|this|that)$/i.test(explicit) &&

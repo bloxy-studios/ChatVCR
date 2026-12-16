@@ -202,6 +202,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		'Turn "The Script! Part 2" into video prompts',
 		"Turn my 'What if?' storyboard into video prompts",
 		"Storyboard to video prompts",
+		'Storyboard "Five-shot storyboard" to video prompts',
+		"Shot list “Script! Part 2” to video prompts",
 		"Convert the selected shot list to video prompts",
 		"Using my selected storyboard, write video prompts",
 		"Use the saved shot list to create video prompts",
@@ -245,6 +247,8 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"Create a storyboard. Turn it into video prompts.",
 		"A storyboard, please. Turn it into video prompts.",
 		"Storyboard first, then turn it into video prompts.",
+		"Storyboard the opening. Turn it into video prompts.",
+		"Please storyboard a short, then convert it to video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((output) => output.kind)).toEqual([
@@ -279,6 +283,19 @@ test("an imperative after a source list starts another Work instruction", () => 
 		).toEqual(["Script", "Storyboard"]);
 	}
 });
+test("an explicit subject can start with a production term", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const subject of [
+		"Focus groups in market research",
+		"Frame rates in animation",
+		"Change management",
+	]) {
+		const text = `Make video prompts about this subject: ${subject}`;
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.brief?.topic).toBe(subject);
+		expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	}
+});
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const request = { ...base, ...selection, mode: "work" as const };
@@ -288,6 +305,7 @@ test("camera placement and focus instructions keep the selected storyboard's top
 		"Write video prompts with the camera on a dolly",
 		"Make video prompts about the same topic — make the first shot a close-up",
 		"Make video prompts about this subject: keep the existing timing",
+		"Make video prompts about this subject: focus on the footprints",
 	]) {
 		const result = answer({ ...request, text });
 		expect(result.brief?.topic).toBe("Why the ocean glows");
