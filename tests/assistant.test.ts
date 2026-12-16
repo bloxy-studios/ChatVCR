@@ -706,6 +706,35 @@ test("the duration of the footage belongs to the video, even after a timed openi
 	expect(untimed.text).toContain("00:00 – 00:10 · Cold open");
 	expect(untimed.brief?.duration).toBe(30);
 });
+test("full scripts time the opening separately from the entire sequence", () => {
+	for (const text of [
+		"Write a full script for a 6-second cold open, two scenes and a payoff for a 30-second video.",
+		"Write a 30-second script with a 6-second cold open.",
+		"Write a full script with a cold open that lasts 6 seconds for a 30-second video.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.brief?.duration).toBe(30);
+		const script = result.outputs?.[0].content;
+		expect(script).toContain("00:00 – 00:06 · Hook");
+		expect(script).toContain("00:06 – ");
+		expect(script).toContain("00:30 · Loop");
+	}
+	const script = answer({
+		...base,
+		mode: "work",
+		text: "Write a 60-second script about fireflies.",
+	});
+	const revised = answer({
+		...base,
+		mode: "work",
+		text: "Write a script and storyboard with a 6-second cold open.",
+		brief: script.brief,
+	});
+	expect(revised.brief?.duration).toBe(60);
+	expect(revised.outputs?.[0].content).toContain("00:00 – 00:06 · Hook");
+	expect(revised.outputs?.[1].shots?.[0].end).toBe(6);
+	expect(revised.outputs?.[1].shots?.[4].end).toBe(60);
+});
 test("short Work scripts fit their shot times at the selected narration pace", () => {
 	for (const { topic, pace } of [
 		{ topic: "fossils", pace: 125 },

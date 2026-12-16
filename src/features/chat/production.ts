@@ -49,13 +49,14 @@ function openingLength(
 		)
 	)
 		return false;
-	return /\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
+	return /\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:that |which )?(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
 		before,
 	);
 }
 
 function requestedTiming(text: string, openingOnly: boolean) {
 	const durations = text.matchAll(durationPattern);
+	const hasColdOpen = /\bcold[ -]open\b/i.test(text);
 	// A request can specify both the opening length and the whole video length.
 	let opening: number | undefined;
 	let video: number | undefined;
@@ -63,12 +64,16 @@ function requestedTiming(text: string, openingOnly: boolean) {
 		const seconds = Math.round(
 			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
 		);
-		if (openingOnly && openingLength(text, match, opening !== undefined))
+		if (hasColdOpen && openingLength(text, match, opening !== undefined))
 			opening = Math.max(1, Math.min(600, seconds));
 		else video ??= seconds;
-		if (!openingOnly) break;
+		if (!hasColdOpen) break;
 	}
-	return { opening: openingOnly ? (opening ?? 10) : undefined, video };
+	return {
+		video,
+		standalone: openingOnly ? (opening ?? 10) : undefined,
+		firstCut: opening,
+	};
 }
 
 function briefFor(
@@ -95,7 +100,7 @@ function briefFor(
 		(sources.some((s) => s.channelId === "channel-1") || oceanTopic.test(text)
 			? "Why the ocean glows"
 			: (selected("Script")?.split(".")[0].slice(0, 96) ??
-				(timing.opening ? "the first frame" : text.trim().slice(0, 96))));
+				(timing.standalone ? "the first frame" : text.trim().slice(0, 96))));
 	const ocean = oceanTopic.test(topic);
 	const character = text.match(
 		/\b(?:character|appearance)\s*[:=]\s*([^\n]+)/i,
@@ -116,7 +121,7 @@ function briefFor(
 				timing.video ??
 					savedDuration ??
 					brief?.duration ??
-					timing.opening ??
+					timing.standalone ??
 					45,
 			),
 		),
@@ -153,15 +158,26 @@ function briefFor(
 				: "Match the opening frame to close the loop."),
 	};
 }
-function sequence(brief: Brief, ocean: boolean, saved?: Shot[]): Shot[] {
+function sequence(
+	brief: Brief,
+	ocean: boolean,
+	saved?: Shot[],
+	firstCut?: number,
+): Shot[] {
 	const { duration, topic, ending } = brief;
 	const ends = saved?.map((shot) => shot.end) ?? [3, 10, 22, 37, 45];
 	const original = ends[ends.length - 1];
 	if (saved && original === duration) return saved;
-	// Scale the cut points together, leaving at least one second per shot.
+	// Pin an explicitly timed opening in a new sequence, then scale the
+	// remaining cuts together, leaving at least one second per shot.
+	const opening =
+		!saved && firstCut ? Math.min(firstCut, duration - ends.length + 1) : 0;
+	const offset = opening ? ends[0] : 0;
 	const times = [0];
 	for (const [i, end] of ends.entries()) {
-		const scaled = Math.round((duration * end) / original);
+		const scaled =
+			opening +
+			Math.round(((duration - opening) * (end - offset)) / (original - offset));
 		const latest = duration - (ends.length - i - 1);
 		times.push(Math.max(times[i] + 1, Math.min(latest, scaled)));
 	}
@@ -628,8 +644,8 @@ export function compose(request: Request): Reply {
 	const board = source && { ...source, shots: saved?.shots };
 	const timing = requestedTiming(request.text, openingOnly);
 	const brief = briefFor(request, requestedTopic, timing, board);
-	if (timing.opening) {
-		const text = coldOpen(brief, Math.min(brief.duration, timing.opening));
+	if (timing.standalone) {
+		const text = coldOpen(brief, Math.min(brief.duration, timing.standalone));
 		return {
 			brief,
 			text,
@@ -645,7 +661,7 @@ export function compose(request: Request): Reply {
 		};
 	}
 	const ocean = oceanTopic.test(brief.topic);
-	const shots = sequence(brief, ocean, board?.shots);
+	const shots = sequence(brief, ocean, board?.shots, timing.firstCut);
 	const outputs: Output[] = kinds.map(([kind, name]) => ({
 		id: crypto.randomUUID(),
 		name,
