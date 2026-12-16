@@ -190,6 +190,11 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Using my selected storyboard, write video prompts",
 		"Use the saved shot list to create video prompts",
 		"Make video prompts based on the revised storyboard",
+		"I edited the storyboard. Turn it into video prompts",
+		"Turn up the contrast in the video prompts to create a dramatic look",
+		"Using my notes along with the saved storyboard, generate video prompts",
+		"Using the notes and the saved shot list, write video prompts",
+		"I just finished the shot list. Convert it to video prompts",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((item) => item.kind)).toEqual(["Video prompts"]);
@@ -217,6 +222,7 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"Make video prompts along with the storyboard.",
 		"Make video prompts together with the shot list",
 		"Create a storyboard and turn it into video prompts",
+		"Create a storyboard. Turn it into video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((output) => output.kind)).toEqual([

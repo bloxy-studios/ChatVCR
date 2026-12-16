@@ -347,21 +347,42 @@ function write(
 			return topic;
 	}
 }
+const creation =
+	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
+// Separate the target of an explicit conversion from its source. A preceding
+// description of the input isn't an output request ("I edited the board.").
+function outputRequest(text: string) {
+	const conversion =
+		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
+			text,
+		);
+	if (!conversion) return text;
+	const target = text.slice(conversion.index + conversion[0].length);
+	if (!formats.some(([, , pattern]) => pattern.test(target))) return text;
+	const earlier = text.slice(0, conversion.index);
+	return creation.test(earlier) ? earlier + target : target;
+}
+
+function sourceConjunction(join: string, index: number, input: string): string {
+	const clause =
+		input
+			.slice(0, index)
+			.split(/[,;.!?\n]/)
+			.pop() ?? "";
+	const source = clause.search(/\b(?:use|using|from|based on)\b/i);
+	return source >= 0 && !creation.test(clause.slice(source)) ? "using" : join;
+}
 function workIntent(text: string) {
-	// "Along with" joins two outputs. A plain "with" can introduce the source.
-	const intent = text
+	// In a source list, "along with" joins inputs. In an output request
+	// it joins outputs ("make video prompts along with the storyboard").
+	const intent = outputRequest(text)
+		.replace(/\b(?:along\s+with|together\s+with|and)\b/gi, sourceConjunction)
 		.replace(/\b(?:along|together)\s+with\b/gi, "and")
 		.replace(
 			/\b(?:from|for|use|using|with|based\s+on)\s+(?:(?:this|the|my|that|our|saved|attached|selected|edited|current|revised|existing)\s+)*(?:storyboard|shot\s+list)\b/gi,
 			" ",
 		);
-	// Remove only the conversion clause, keeping outputs requested before it.
-	// Bare "storyboard to …" is shorthand only at the start of the request.
-	const target = intent.replace(
-		/\b(?:turn|convert|transform)\b.*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i,
-		" ",
-	);
-	const requested = formats.filter(([, , pattern]) => pattern.test(target));
+	const requested = formats.filter(([, , pattern]) => pattern.test(intent));
 	const kinds = /complete package|all outputs|full package/i.test(text)
 		? formats
 		: requested.length
