@@ -176,6 +176,24 @@ test("temporary workspace edits and side chat disappear without losing regular d
 		/Private (unsaved|side) draft|temporary voyage/,
 	);
 });
+test("closing a collection keeps focus in a composer selected before the next frame", async ({
+	page,
+}) => {
+	await browse(page, ocean);
+	await page.clock.install();
+	await page.clock.pauseAt(new Date(Date.now() + 10000));
+	const input = message(page);
+	for (const view of ["Channels", "Library"]) {
+		await browse(page, view);
+		await button(page, `Close ${view}`).click();
+		await input.focus();
+		await page.clock.runFor(32);
+		await expect(input).toBeFocused();
+		await page.keyboard.insertText(view);
+		await expect(input).toHaveValue(view);
+		await input.clear();
+	}
+});
 test("select one video, keep the selection on mode switch, unlink and preserve history", async ({
 	page,
 }) => {

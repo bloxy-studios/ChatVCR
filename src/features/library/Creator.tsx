@@ -59,8 +59,13 @@ export function useCreator(
 		setView(next);
 	}
 	const close = useCallback(() => {
+		const trigger = origin.current;
 		setView(undefined);
-		requestAnimationFrame(() => origin.current?.focus({ preventScroll: true }));
+		requestAnimationFrame(() => {
+			// The user may have already focused the composer after closing the view.
+			if (document.activeElement === document.body)
+				trigger?.focus({ preventScroll: true });
+		});
 	}, []);
 	function attachReference(reference: Reference, mode?: Mode, brief?: string) {
 		attach(reference, mode, brief);
