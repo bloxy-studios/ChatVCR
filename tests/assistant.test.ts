@@ -127,6 +127,23 @@ test("complete package covers the requested duration with continuity", () => {
 	});
 	expect(board.outputs?.map((item) => item.kind)).toEqual(["Storyboard"]);
 });
+test("storyboard times accept fractional minutes and uppercase duration units", () => {
+	for (const [duration, seconds] of [
+		["2 MIN", 120],
+		["1.5 minutes", 90],
+		["0.5-minute", 30],
+		[".5 min", 30],
+		["45 SEC", 45],
+	] as const) {
+		const result = answer({
+			...base,
+			mode: "work",
+			text: `Make a ${duration} storyboard`,
+		});
+		expect(result.brief?.duration).toBe(seconds);
+		expect(result.outputs?.[0].shots?.[4].end).toBe(seconds);
+	}
+});
 test("reuse a saved voice with no video and no fabricated evidence", () => {
 	const sources = [
 		{ ...demo.assets[2], content: "Retain two beats of silence" },

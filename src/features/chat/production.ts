@@ -21,10 +21,10 @@ function briefFor({ text, brief, sources }: Request): Brief {
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;
 	const duration = text.match(
-		/(\d+)\s*[- ]?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/i,
+		/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/i,
 	);
 	const requested = duration
-		? Number(duration[1]) * (duration[2].startsWith("m") ? 60 : 1)
+		? Math.round(Number(duration[1]) * (/^m/i.test(duration[2]) ? 60 : 1))
 		: undefined;
 	const topic = text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1];
 	const ocean =
