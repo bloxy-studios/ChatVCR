@@ -595,6 +595,31 @@ test("reuse a saved voice with no video and no fabricated evidence", () => {
 		answer({ ...base, sources, mode: "chat", text: "Compare the hooks" }).text,
 	).toContain("transcript");
 });
+test("an opening and a full script with an opening keep distinct scopes", () => {
+	const full = answer({
+		...base,
+		mode: "work",
+		text: "Write a 60-second script with a cold open about fireflies.",
+	});
+	expect(full.outputs?.[0].content).toContain("01:00 · Loop");
+	const opening = answer({
+		...base,
+		mode: "work",
+		text: "Now just the cold open.",
+		brief: full.brief,
+	});
+	expect(opening.outputs?.[0].content).toContain("00:00 – 00:10 · Cold open");
+	expect(opening.brief?.duration).toBe(60);
+	expect(opening.text).toContain("fireflies");
+	const short = answer({
+		...base,
+		mode: "work",
+		text: "Write a 6-second cold open for a 30-second video about fossils.",
+	});
+	expect(short.brief?.duration).toBe(30);
+	expect(short.outputs?.[0].content).toContain("00:00 – 00:06 · Cold open");
+	expect(short.outputs?.[0].content).toContain("fossils");
+});
 test("short Work scripts fit their shot times at the selected narration pace", () => {
 	for (const { topic, pace } of [
 		{ topic: "fossils", pace: 125 },

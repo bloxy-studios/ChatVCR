@@ -8,6 +8,7 @@ import type {
 	Shot,
 } from "../../data/model";
 import {
+	clock,
 	editableStoryboard,
 	interval,
 	readStoryboard,
@@ -17,7 +18,7 @@ import type { Reply, Request } from "./assistant";
 
 export { clock, interval } from "../../data/storyboard";
 const formats: [AssetKind, string, RegExp][] = [
-	["Script", "Script", /\bscript\b|narration|\bcold open\b/i],
+	["Script", "Script", /\bscript\b|narration/i],
 	["Character", "Character sheet", /character|model sheet/i],
 	["Voice", "Narrator direction", /narrator|voice|sound|delivery/i],
 	["Storyboard", "Storyboard", /storyboard|shot list/i],
@@ -27,9 +28,32 @@ const formats: [AssetKind, string, RegExp][] = [
 ];
 const oceanTopic =
 	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
+function requestedTiming(text: string, openingOnly: boolean) {
+	const durations = text.matchAll(
+		/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi,
+	);
+	// A request can specify both the opening length and the whole video length.
+	let opening = openingOnly ? 10 : undefined;
+	let video: number | undefined;
+	for (const match of durations) {
+		const seconds = Math.round(
+			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
+		);
+		if (
+			openingOnly &&
+			/^\s+cold open\b/i.test(text.slice(match.index + match[0].length))
+		)
+			opening = Math.max(1, Math.min(600, seconds));
+		else video ??= seconds;
+		if (!openingOnly) break;
+	}
+	return { opening, video };
+}
+
 function briefFor(
 	{ text, brief: previous, previousStoryboard, sources }: Request,
 	requestedTopic: string | undefined,
+	timing: ReturnType<typeof requestedTiming>,
 	board?: Asset,
 ): Brief {
 	const continuing =
@@ -43,12 +67,6 @@ function briefFor(
 		: board?.shots?.[board.shots.length - 1]?.end;
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;
-	const duration = text.match(
-		/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/i,
-	);
-	const requested = duration
-		? Math.round(Number(duration[1]) * (/^m/i.test(duration[2]) ? 60 : 1))
-		: undefined;
 	const topic =
 		requestedTopic ??
 		brief?.topic ??
@@ -56,7 +74,7 @@ function briefFor(
 		(sources.some((s) => s.channelId === "channel-1") || oceanTopic.test(text)
 			? "Why the ocean glows"
 			: (selected("Script")?.split(".")[0].slice(0, 96) ??
-				text.trim().slice(0, 96)));
+				(timing.opening ? "the first frame" : text.trim().slice(0, 96))));
 	const ocean = oceanTopic.test(topic);
 	const character = text.match(
 		/\b(?:character|appearance)\s*[:=]\s*([^\n]+)/i,
@@ -72,7 +90,14 @@ function briefFor(
 			"Curious viewers",
 		duration: Math.max(
 			board?.shots?.length ?? 5,
-			Math.min(600, requested ?? savedDuration ?? brief?.duration ?? 45),
+			Math.min(
+				600,
+				timing.video ??
+					savedDuration ??
+					brief?.duration ??
+					timing.opening ??
+					45,
+			),
 		),
 		aspect:
 			text.match(/\b(9:16|16:9|1:1|4:5)\b/)?.[1] ??
@@ -212,6 +237,27 @@ function wordCount(line: string) {
 // Keep complete lines. A very short cut can carry the caption alone.
 function fitLine(seconds: number, pace: number, ...options: string[]) {
 	return options.find((line) => wordCount(line) * 60 <= seconds * pace) ?? "";
+}
+
+function coldOpen(brief: Brief, seconds: number): string {
+	const pace = wordsPerMinute(brief.voice) ?? defaultPace;
+	const line = fitLine(
+		seconds,
+		pace,
+		`Watch ${brief.topic} closely. One tiny detail gives the whole story away. Can you spot it before the cut?`,
+		`Watch ${brief.topic} closely. What changes first?`,
+		"See that?",
+		"Watch.",
+	);
+	const words = wordCount(line);
+	return [
+		`00:00 – ${clock(seconds)} · Cold open`,
+		line,
+		`On screen · Open tight on ${brief.topic}. Cut to the title just before the reveal.`,
+		`${words} words · about ${Math.ceil((words * 60) / pace)} seconds at ${pace} wpm.`,
+	]
+		.filter(Boolean)
+		.join("\n");
 }
 
 function script(brief: Brief, shots: Shot[], ocean: boolean): string {
@@ -442,9 +488,12 @@ function workIntent(text: string) {
 			" ",
 		);
 	const requested = formats.filter(([, , pattern]) => pattern.test(intent));
-	const kinds = /complete package|all outputs|full package/i.test(text)
+	const complete = /complete package|all outputs|full package/i.test(text);
+	const openingOnly =
+		!complete && !requested.length && /\bcold open\b/i.test(intent);
+	const kinds = complete
 		? formats
-		: requested.length
+		: requested.length || openingOnly
 			? requested
 			: formats.filter(([kind]) =>
 					["Script", "Voice", "Storyboard"].includes(kind),
@@ -478,7 +527,7 @@ function workIntent(text: string) {
 		kinds.some(
 			([kind]) => kind === "Image prompts" || kind === "Video prompts",
 		);
-	return { kinds, requestedTopic, convertShots };
+	return { kinds, requestedTopic, convertShots, openingOnly };
 }
 
 // Only the last successful Work turn owns the thread brief. Its references
@@ -504,7 +553,9 @@ export function previousStoryboard(
 }
 
 export function compose(request: Request): Reply {
-	const { kinds, requestedTopic, convertShots } = workIntent(request.text);
+	const { kinds, requestedTopic, convertShots, openingOnly } = workIntent(
+		request.text,
+	);
 	// Use the last attachment when the original and its edit are both selected.
 	const source = convertShots
 		? request.sources.filter((source) => source.kind === "Storyboard").pop()
@@ -521,7 +572,24 @@ export function compose(request: Request): Reply {
 			text: "Add timed shots to this storyboard in the workspace before generating prompts.",
 		};
 	const board = source && { ...source, shots: saved?.shots };
-	const brief = briefFor(request, requestedTopic, board);
+	const timing = requestedTiming(request.text, openingOnly);
+	const brief = briefFor(request, requestedTopic, timing, board);
+	if (timing.opening) {
+		const text = coldOpen(brief, Math.min(brief.duration, timing.opening));
+		return {
+			brief,
+			text,
+			outputs: [
+				{
+					id: crypto.randomUUID(),
+					name: "Cold open",
+					kind: "Script",
+					type: "Doc",
+					content: text,
+				},
+			],
+		};
+	}
 	const ocean = oceanTopic.test(brief.topic);
 	const shots = sequence(brief, ocean, board?.shots);
 	const outputs: Output[] = kinds.map(([kind, name]) => ({

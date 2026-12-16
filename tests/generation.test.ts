@@ -143,6 +143,9 @@ test("writing a cold open produces an editable script", async () => {
 	});
 	expect(result.outputs?.map((out) => out.kind)).toEqual(["Script"]);
 	expect(result.outputs?.[0].content).toContain("fireflies");
+	expect(result.outputs?.[0].content).toContain("00:00 – 00:10 · Cold open");
+	expect(result.text).not.toContain("Payoff");
+	expect(result.text).not.toContain("close the loop");
 	expect(result.text).not.toContain("before the title");
 	const standalone = await demoService.reply(
 		{ ...request, text: "Write me a cold open." },
