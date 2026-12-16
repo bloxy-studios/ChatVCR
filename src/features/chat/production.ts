@@ -350,7 +350,10 @@ export function compose(request: Request): Reply {
 			: formats.filter(([kind]) =>
 					["Script", "Voice", "Storyboard"].includes(kind),
 				);
-	const requestedTopic = intent.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1];
+	// "Prompts on fireflies" names a subject. "Camera on a tripod" does not.
+	const requestedTopic = intent.match(
+		/\b(?:about|(?:videos?|shorts?|prompts?|scripts?|storyboards?|packages?|films?|reels?)\s+on)\s+([^.!?\n]+)/i,
+	)?.[1];
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =
 		!requestedTopic &&

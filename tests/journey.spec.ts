@@ -210,7 +210,9 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 	await page.locator("nav").getByText("Library").click();
 	await revision.click();
 	await button(page, "Use in Work").click();
-	await input(page).fill("Convert this storyboard into video prompts");
+	await input(page).fill(
+		"Turn this storyboard into video prompts with the camera on a tripod",
+	);
 	await input(page).press("Enter");
 	await page.locator(".answer .attachment").click();
 	await expect(editor).toHaveValue(/A red crab crosses the frame/);

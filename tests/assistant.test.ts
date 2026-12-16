@@ -194,6 +194,25 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 	]);
 	expect(fresh.outputs?.[1].content).toContain("fireflies");
 });
+test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	const request = { ...base, ...selection, mode: "work" as const };
+	for (const text of [
+		"Turn this storyboard into video prompts with the camera on a tripod",
+		"Make video prompts from the attached storyboard, focusing on the footprint",
+		"Write video prompts with the camera on a dolly",
+	]) {
+		const result = answer({ ...request, text });
+		expect(result.brief?.topic).toBe("Why the ocean glows");
+		expect(result.outputs?.[0].content).toContain(
+			"Boot lands. Sand flashes blue.",
+		);
+		expect(result.outputs?.[0].content).toContain("00:37 – 00:45");
+	}
+	const fresh = answer({ ...request, text: "Make video prompts on fireflies" });
+	expect(fresh.brief?.topic).toBe("fireflies");
+	expect(fresh.outputs?.[0].content).not.toContain("Boot lands");
+});
 test("convert the saved storyboard into one prompt per original shot", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const result = answer({
