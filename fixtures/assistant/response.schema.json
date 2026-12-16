@@ -1,0 +1,570 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChatVCR assistant message v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "role": {
+      "const": "assistant"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "markdown"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 65536,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "citation"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "sourceId": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "startMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400000
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "sourceId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "code"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "language": {
+                "type": "string",
+                "maxLength": 28,
+                "minLength": 1,
+                "pattern": "^[a-zA-Z0-9_.+#-]+$"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              "code": {
+                "type": "string",
+                "maxLength": 65536,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "language",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "choice"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              "initial": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 100,
+                      "minLength": 1
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 400,
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 6,
+                "minItems": 2
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "label",
+              "initial",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "shotPlan"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 140,
+                "minLength": 1
+              },
+              "shots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "startMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    },
+                    "endMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 86400000
+                    },
+                    "visual": {
+                      "type": "string",
+                      "maxLength": 1600,
+                      "minLength": 1
+                    },
+                    "narration": {
+                      "type": "string",
+                      "maxLength": 1600,
+                      "minLength": 0
+                    }
+                  },
+                  "required": [
+                    "startMs",
+                    "endMs",
+                    "visual",
+                    "narration"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 100,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "title",
+              "shots"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "file"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "assetId": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "assetId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "suggestions"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "minLength": 1
+                },
+                "maxItems": 4,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "table"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "maxItems": 12,
+                "minItems": 1
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 0
+                  },
+                  "maxItems": 12,
+                  "minItems": 1
+                },
+                "maxItems": 200,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "columns",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "type": {
+                "const": "media"
+              },
+              "when": {
+                "type": "object",
+                "properties": {
+                  "choiceId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "optionId": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  }
+                },
+                "required": [
+                  "choiceId",
+                  "optionId"
+                ],
+                "additionalProperties": false
+              },
+              "assetId": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "alt": {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              "caption": {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "assetId",
+              "alt"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 64,
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "role",
+    "blocks"
+  ],
+  "additionalProperties": false
+}

@@ -131,7 +131,7 @@ test("a damaged final range cannot merge the last shot into its predecessor", ()
 		"00:37 –",
 		"37 – 45 · B",
 	]) {
-		const edited = "00:00 – 00:37 · A\nWave.\n\n" + header + "\nSand.";
+		const edited = `00:00 – 00:37 · A\nWave.\n\n${header}\nSand.`;
 		expect(readStoryboard(edited).error).toContain("time range");
 	}
 	const { content, shots } = demo.assets[3];
