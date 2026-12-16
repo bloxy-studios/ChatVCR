@@ -718,8 +718,22 @@ test("scene and shot lengths do not set the runtime of a full video", () => {
 		expect(result.outputs?.[0].content).toContain("00:30 · Loop");
 	}
 });
+test("total runtime qualifies the script even beside a cold open", () => {
+	for (const text of [
+		"Write a script with a cold open, 30 seconds total.",
+		"Write a script with a cold open: 30 seconds in total.",
+		"Write a script with a cold open, 0.5 minutes overall.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.brief?.duration).toBe(30);
+		expect(result.outputs?.[0].content).toContain("00:00 – 00:02 · Hook");
+		expect(result.outputs?.[0].content).toContain("00:30 · Loop");
+	}
+});
 test("full scripts time the opening separately from the entire sequence", () => {
 	for (const text of [
+		"Write a script with a 6-second cold open, 30 seconds total.",
+		"Write a script, total runtime: 30 seconds, with a 6-second cold open.",
 		"Write a full script with a 6-second cold open and two 5-second scenes in a 30-second video.",
 		"Write a full script for a 6-second cold open, two scenes and a payoff for a 30-second video.",
 		"Write a 30-second script with a 6-second cold open.",

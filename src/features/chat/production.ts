@@ -38,6 +38,13 @@ function durationScope(
 ) {
 	const after = text.slice(match.index + match[0].length).trimStart();
 	const before = text.slice(0, match.index).trimEnd();
+	if (
+		/^(?:in total|total|overall|in all)\b/i.test(after) ||
+		/\b(?:total|overall|runtime|total length|total duration)(?:\s+(?:of|is))?:?$/i.test(
+			before,
+		)
+	)
+		return "total";
 	if (/^cold[ -]open\b/i.test(after)) return "opening";
 	if (
 		/^(?:video|film|short|reel|episode|script|storyboard|shot list)\b/i.test(
@@ -69,23 +76,21 @@ function durationScope(
 function requestedTiming(text: string, openingOnly: boolean) {
 	// Prefer the named production's runtime over an unlabeled duration.
 	// A timed scene or shot is only a part of the production.
-	let opening: number | undefined;
-	let video: number | undefined;
-	let fallback: number | undefined;
+	const lengths: Partial<Record<ReturnType<typeof durationScope>, number>> = {};
 	for (const match of text.matchAll(durationPattern)) {
-		const scope = durationScope(text, match, opening !== undefined);
+		const scope = durationScope(text, match, lengths.opening !== undefined);
 		if (scope === "beat") continue;
 		const seconds = Math.round(
 			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
 		);
-		if (scope === "opening") opening = Math.max(1, Math.min(600, seconds));
-		else if (scope === "video") video ??= seconds;
-		else fallback ??= seconds;
+		if (scope === "opening")
+			lengths.opening = Math.max(1, Math.min(600, seconds));
+		else lengths[scope] ??= seconds;
 	}
 	return {
-		video: video ?? fallback,
-		standalone: openingOnly ? (opening ?? 10) : undefined,
-		firstCut: opening,
+		video: lengths.total ?? lengths.video ?? lengths.other,
+		standalone: openingOnly ? (lengths.opening ?? 10) : undefined,
+		firstCut: lengths.opening,
 	};
 }
 
