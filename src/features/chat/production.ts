@@ -628,8 +628,8 @@ function workIntent(text: string) {
 	return { kinds, requestedTopic, convertShots, openingOnly };
 }
 
-// Use the prompt paired with the displayed Work revision, even in old chats
-// whose brief stores only the total duration. Skip intervening prose replies.
+// Find the most recent opening length in the current topic's Work turns.
+// Intervening revisions inherit that timing without repeating it in the brief.
 export function previousOpening(
 	messages: Message[],
 	topic: string,
@@ -644,7 +644,7 @@ export function previousOpening(
 			workIntent(prompt.text).openingOnly,
 		);
 		if (timing.standalone) return Math.min(timing.standalone, brief.duration);
-		return timing.firstCut;
+		if (timing.firstCut !== undefined) return timing.firstCut;
 	}
 }
 

@@ -170,6 +170,25 @@ test("a full script follows the drafted opening unless the creator changes its l
 	for (const [index, shot] of shots.entries())
 		expect(shot.start).toBe(shots[index - 1]?.end ?? 0);
 	expect(shots[shots.length - 1].end).toBe(30);
+	const revised = answer(
+		requestContext(
+			{
+				...request,
+				text: "Revise that script and keep the cuts.",
+				brief: full.brief,
+			},
+			[
+				...history,
+				{
+					...prompt,
+					id: "u2",
+					text: "Write a full 30-second script and storyboard around that cold open.",
+				},
+				{ id: "full", role: "assistant", ...full },
+			],
+		),
+	);
+	expect(revised.outputs?.[0].content).toContain("00:00 – 00:06 · Hook");
 	expect(
 		follow("Write a 30-second script with a 4-second cold open.").text,
 	).toContain("00:00 – 00:04 · Hook");
