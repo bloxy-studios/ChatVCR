@@ -367,7 +367,7 @@ function outputRequest(text: string) {
 	if (!formats.some(([, , pattern]) => pattern.test(target))) return text;
 	const earlier = text.slice(0, conversion.index);
 	const nounRequest =
-		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b/i;
+		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b(?=\s*(?:[,;.!?\n]|$|(?:first|please|and|then|about|of|for|on|with)\b))/i;
 	return creation.test(earlier) || nounRequest.test(earlier)
 		? earlier + target
 		: target;

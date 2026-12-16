@@ -207,6 +207,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Use the saved shot list to create video prompts",
 		"Make video prompts based on the revised storyboard",
 		"I edited the storyboard. Turn it into video prompts",
+		"Storyboard attached. Turn it into video prompts.",
+		"Shot list is attached. Turn it into video prompts.",
 		"Turn up the contrast in the video prompts to create a dramatic look",
 		"Using my notes along with the saved storyboard, generate video prompts",
 		"Using the notes and the saved shot list, write video prompts",
