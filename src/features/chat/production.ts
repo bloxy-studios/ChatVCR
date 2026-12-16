@@ -352,15 +352,25 @@ const creation =
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
+	// Title punctuation doesn't split a command. Keep offsets so that topics
+	// and requested formats outside the source retain their original spelling.
+	const syntax = text.replace(
+		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
+		(title) => " ".repeat(title.length),
+	);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
-			text,
+			syntax,
 		);
 	if (!conversion) return text;
 	const target = text.slice(conversion.index + conversion[0].length);
 	if (!formats.some(([, , pattern]) => pattern.test(target))) return text;
 	const earlier = text.slice(0, conversion.index);
-	return creation.test(earlier) ? earlier + target : target;
+	const nounRequest =
+		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b/i;
+	return creation.test(earlier) || nounRequest.test(earlier)
+		? earlier + target
+		: target;
 }
 
 function sourceConjunction(join: string, index: number, input: string): string {
