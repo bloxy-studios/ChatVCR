@@ -80,7 +80,13 @@ export function CodePanel({
 						Wrap
 					</button>
 				)}
-				<Copy label="Copy code" showText dispatch={dispatch} target={target} />
+				<Copy
+					key={target.blockId}
+					label="Copy code"
+					showText
+					dispatch={dispatch}
+					target={target}
+				/>
 				<Tool
 					label="Download code"
 					className="reply-secondary"

@@ -134,6 +134,43 @@ test("a local choice follows the open script, persists, and carries into the nex
 	);
 });
 
+test("an open script follows a choice made before the alternative arrives", async ({
+	page,
+}) => {
+	const start = new Date("2026-01-01T12:00:00Z");
+	await page.clock.install({ time: start });
+	await page.goto("/");
+	await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+	await send(page, "/reply");
+	await expect(button(page, "Stop generating")).toBeVisible();
+	await page.clock.runFor(1350);
+	await page.locator(".file-preview").press("Enter");
+	const editor = page.getByLabel("Edit draft");
+	await expect(editor).toHaveValue(
+		fixture.fileRegistry["md-footprint"].content,
+	);
+	await opening(page, "The wave").press("Space");
+	await expect(opening(page, "The wave")).toBeChecked();
+	await expect(page.locator(".file-preview")).toHaveCount(0);
+	await page.clock.runFor(1000);
+	await expect(button(page, "Copy Markdown")).toBeVisible();
+	await expect(editor).toHaveValue(fixture.fileRegistry["md-wave"].content);
+});
+
+test("copied feedback belongs to the displayed script and answer", async ({
+	page,
+}) => {
+	await example(page);
+	await page.locator(".code-title").click();
+	await button(page, "Copy code").click();
+	await button(page, "Copy Markdown").click();
+	await expect(button(page, "Copied")).toHaveCount(2);
+	await opening(page, "The wave").check();
+	await expect(opening(page, "The wave")).toBeChecked();
+	expect(await button(page, "Copied").count()).toBe(0);
+	await expect(page.locator(".code-region code")).toContainText("shoreline");
+});
+
 test("reopening a hidden preview follows the choice and keeps each edited script", async ({
 	page,
 }) => {

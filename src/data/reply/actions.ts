@@ -26,6 +26,7 @@ export interface Capabilities {
 	save: (doc: ReplyDocument) => Promise<boolean>;
 	preview: (doc: ReplyDocument) => void;
 	followPreview?: (key: string, doc: ReplyDocument) => void;
+	deferPreview?: (id: string, previous: Choices) => void;
 	source: (id: string, seconds?: number) => void;
 	link: (url: string) => Promise<void>;
 	suggest: (text: string) => void;
@@ -137,24 +138,28 @@ function documentFor(
 
 // Match files by their order within each alternative. The workspace follows
 // only a preview the reader already opened, keeping each edit in its own tab.
-function followChoice(
+export function followChoice(
 	source: Snapshot,
 	choiceId: string,
-	next: Choices,
+	previous: Choices,
 	follow: NonNullable<Capabilities["followPreview"]>,
-) {
+): boolean {
 	const files = (choices: Choices) =>
 		visibleBlocks(source.record.response, choices).filter(
 			(b): b is Part<"file"> =>
 				b.type === "file" && b.when?.choiceId === choiceId,
 		);
-	const previous = files(source.choices);
-	for (const [index, block] of files(next).entries()) {
-		const old = previous[index];
-		const file = resolveFile(source, block.assetId);
-		if (file && old && old.id !== block.id)
+	const current = files(source.choices);
+	let ready = true;
+	for (const [index, old] of files(previous).entries()) {
+		const block = current[index];
+		if (block?.id === old.id) continue;
+		const file = block && resolveFile(source, block.assetId);
+		if (file)
 			follow(documentKey(source, old.id), documentFor(source, block.id, file));
+		else ready = false;
 	}
+	return ready;
 }
 
 // Resolve the current revision and visible branch before granting a single capability.
@@ -194,8 +199,15 @@ export async function dispatchMessageAction(
 				return unavailable();
 			const next = { ...choices, [block.id]: action.optionId };
 			tools.change({ choices: next, feedback });
-			if (tools.followPreview)
-				followChoice(source, block.id, next, tools.followPreview);
+			if (tools.followPreview) {
+				const ready = followChoice(
+					{ ...source, choices: next },
+					block.id,
+					choices,
+					tools.followPreview,
+				);
+				if (!ready && streaming) tools.deferPreview?.(block.id, choices);
+			}
 			return;
 		}
 		case "suggest": {

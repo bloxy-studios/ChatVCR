@@ -1,8 +1,10 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Choices } from "../../../data/reply/contract";
 import type { Message } from "../../../data/model";
 import {
 	dispatchMessageAction,
+	followChoice,
 	identity,
 	type Action,
 	type Capabilities,
@@ -34,14 +36,34 @@ export function useReplyActions(message: Message, record: ReplyRecord) {
 	const [announcement, announce] = useState("");
 	const writing = useRef(false);
 	const last = useRef({ key: "", time: 0 });
-	const snapshot: Snapshot = {
-		data,
-		threadId: chat?.id ?? "",
-		messageId: message.id,
-		record,
-		references: message.references ?? [],
-		choices: message.replyState?.choices ?? {},
-	};
+	const pendingPreviews = useRef(new Map<string, Choices>());
+	const snapshot = useMemo<Snapshot>(
+		() => ({
+			data,
+			threadId: chat?.id ?? "",
+			messageId: message.id,
+			record,
+			references: message.references ?? [],
+			choices: message.replyState?.choices ?? {},
+		}),
+		[
+			data,
+			chat?.id,
+			message.id,
+			record,
+			message.references,
+			message.replyState?.choices,
+		],
+	);
+	// A choice can precede the corresponding file block or its bytes. Only
+	// follow explicit switches made during this mounted reply's stream.
+	useEffect(() => {
+		for (const [id, previous] of pendingPreviews.current) {
+			const ready = followChoice(snapshot, id, previous, followPreview);
+			if (ready || snapshot.record.status !== "streaming")
+				pendingPreviews.current.delete(id);
+		}
+	}, [snapshot, followPreview]);
 	const capabilities: Capabilities = {
 		async copy(text) {
 			try {
@@ -55,6 +77,10 @@ export function useReplyActions(message: Message, record: ReplyRecord) {
 		save: async (doc) => !!(await save(doc)),
 		preview: openDocument,
 		followPreview,
+		deferPreview(id, previous) {
+			if (!pendingPreviews.current.has(id))
+				pendingPreviews.current.set(id, previous);
+		},
 		source: preview,
 		link: openWebLink,
 		suggest(text) {

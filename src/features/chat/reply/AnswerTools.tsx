@@ -66,7 +66,11 @@ export function AnswerTools({ message, dispatch, outputs }: Props) {
 	});
 	return (
 		<div className="bar responses">
-			<Copy label="Copy Markdown" dispatch={dispatch} />
+			<Copy
+				key={JSON.stringify(message.replyState?.choices ?? {})}
+				label="Copy Markdown"
+				dispatch={dispatch}
+			/>
 			{speech.supported && (
 				<Tool
 					icon={reading ? "X" : "Volume"}
