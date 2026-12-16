@@ -171,13 +171,22 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 		"contiguous",
 	);
 	await expect(button(page, "Save to Library")).toBeDisabled();
+	for (const changed of [
+		original.replace("A single step · ", ""),
+		original.replace("Tilt up", "Tilt · up"),
+	]) {
+		await editor.fill(changed);
+		await expect(page.locator(".editor [role=alert]")).toContainText("S1");
+		await expect(button(page, "Save to Library")).toBeDisabled();
+	}
 	await editor.fill(
 		original
 			.replace(
 				"A boot lifts from wet sand, leaving a spark of blue.",
 				replacement,
 			)
-			.replace("Tilt up", "Dolly left"),
+			.replace("Tilt up", "Dolly left")
+			.replace("A single step", ""),
 	);
 	await expect(page.locator(".editor tbody tr").first()).toContainText(
 		replacement,
@@ -207,6 +216,8 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 	await expect(editor).toHaveValue(/S1 · 16:9/);
 	await expect(editor).toHaveValue(/00:00 – 00:03 · 3 seconds · Dolly left/);
 	await expect(editor).not.toHaveValue(/A boot lifts/);
+	await expect(editor).not.toHaveValue(/A single step/);
+	await expect(editor).toHaveValue(/Cut on the lift/);
 	await capture(page, "edited-shot-prompts");
 });
 test("carry evidence to Work, edit the voice and reopen its source after reload", async ({

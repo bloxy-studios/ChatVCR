@@ -8,16 +8,14 @@ export function interval(shot: Shot): string {
 	return `${clock(shot.start)} – ${clock(shot.end)}`;
 }
 
+function directionText({ action, framing, motion, sound, transition }: Shot) {
+	const cues = [framing, motion, sound, transition];
+	return cues.some(Boolean) ? [action, ...cues].join(" · ") : action;
+}
+
 export function storyboardText(shots: Shot[]): string {
 	return shots
-		.map((shot) => {
-			const { id, action, framing, motion, sound, transition } = shot;
-			const cues = [framing, motion, sound, transition];
-			const direction = cues.some(Boolean)
-				? [action, ...cues].join(" · ")
-				: action;
-			return `${interval(shot)} · ${id}\n${direction}`;
-		})
+		.map((shot) => `${interval(shot)} · ${shot.id}\n${directionText(shot)}`)
 		.join("\n\n");
 }
 
@@ -40,25 +38,15 @@ export function validShots(shots: Shot[]): boolean {
 	);
 }
 
-// Older drafts separated the action and framing with just a space. Use the
-// original field boundaries when one of the two has been edited.
 function direction(text: string, previous?: Shot) {
-	const parts = text.split(/[ \t]*·[ \t]*/);
-	if (parts.length === 4) {
-		const first = parts[0];
-		const boundary =
-			previous?.framing && first.endsWith(` ${previous.framing}`)
-				? first.length - previous.framing.length - 1
-				: previous && first.startsWith(`${previous.action} `)
-					? previous.action.length
-					: (first.match(/^(.*[.!?]) [^.!?]+$/)?.[1].length ?? -1);
-		if (boundary > 0)
-			parts.splice(0, 1, first.slice(0, boundary), first.slice(boundary + 1));
-	}
-	if (parts.length < 5) return { ...previous, action: text };
-	const [framing, motion, sound, transition] = parts.slice(-4);
+	// Preserve literal middle dots in unchanged, structured directions.
+	if (previous && text === directionText(previous).trim()) return previous;
+	const parts = text.split("·").map((part) => part.trim());
+	if (parts.length === 1) return { ...previous, action: text };
+	if (parts.length !== 5) return;
+	const [action, framing, motion, sound, transition] = parts;
 	return {
-		action: parts.slice(0, -4).join(" · "),
+		action,
 		framing: framing || undefined,
 		motion: motion || undefined,
 		sound: sound || undefined,
@@ -72,11 +60,40 @@ const header =
 // header must never become part of the preceding shot's direction.
 const timedRow = /^(?=[ \t]*(?:\d+:\d+|(?:\d+[ \t]*)?[-–][ \t]*\d+:\d+))/m;
 
+// Before the editor opens, restore the missing action/framing separator in
+// older drafts. Never guess at field boundaries while a user is editing.
+function restoreLegacyRow(block: string, saved: Map<string, Shot>): string {
+	const match = header.exec(block);
+	if (!match) return block;
+	const previous = saved.get(match[5]);
+	if (!previous) return block;
+	const text = block.slice(match[0].length);
+	const fields = text.split("·");
+	if (fields.length !== 4) return block;
+	const first = fields[0].trimEnd();
+	if (first === previous.action || fields[1].trim() === previous.framing)
+		return block;
+	let boundary = 0;
+	if (previous.framing && first.endsWith(` ${previous.framing}`))
+		boundary = first.length - previous.framing.length - 1;
+	else if (first.startsWith(`${previous.action} `))
+		boundary = previous.action.length;
+	else if (!previous.framing)
+		boundary = first.match(/^(.*[.!?]) [^.!?]+$/)?.[1].length ?? 0;
+	if (boundary <= 0) return block;
+	return `${match[0]}${text.slice(0, boundary)} ·${text.slice(boundary)}`;
+}
+
 export function editableStoryboard(content: string, shots?: Shot[]): string {
+	if (!shots?.length) return content;
 	// Some fixture boards store a synopsis separately from the timed rows.
-	return shots?.length && !timedRow.test(content)
-		? [content, storyboardText(shots)].join("\n\n")
-		: content;
+	if (!timedRow.test(content))
+		return [content, storyboardText(shots)].join("\n\n");
+	const saved = new Map(shots.map((shot) => [shot.id, shot]));
+	return content
+		.split(timedRow)
+		.map((block) => restoreLegacyRow(block, saved))
+		.join("");
 }
 
 interface Storyboard {
@@ -99,8 +116,13 @@ export function readStoryboard(content: string, saved?: Shot[]): Storyboard {
 				error: "Use a time range and shot ID, like 00:00 – 00:03 · S1.",
 			};
 		const [label, from, start, to, end, id] = match;
+		const cues = direction(block.slice(label.length).trim(), original.get(id));
+		if (!cues)
+			return {
+				error: `${id} needs action · framing · motion · sound · transition. Keep all four separators and leave unused cues blank.`,
+			};
 		shots.push({
-			...direction(block.slice(label.length).trim(), original.get(id)),
+			...cues,
 			id,
 			start: Number(from) * 60 + Number(start),
 			end: Number(to) * 60 + Number(end),

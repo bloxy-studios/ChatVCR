@@ -6,7 +6,11 @@ import {
 	type Preview,
 } from "../src/data/preview";
 import { available, visibleChats } from "../src/data/model";
-import { editableStoryboard, readStoryboard } from "../src/data/storyboard";
+import {
+	editableStoryboard,
+	readStoryboard,
+	storyboardText,
+} from "../src/data/storyboard";
 const initial: Preview = { data: demo, threads: {} };
 test("v1 preview preserves old chats and never seeds the normal workspace", () => {
 	const legacy = {
@@ -112,6 +116,41 @@ test("a damaged final range cannot merge the last shot into its predecessor", ()
 	}
 	const shorter = original.slice(0, original.indexOf("00:37 – 00:45"));
 	expect(readStoryboard(shorter, shots).shots).toEqual(shots?.slice(0, 4));
+});
+test("cue edits keep each direction in its own field and reject ambiguous separators", () => {
+	const shot = {
+		id: "S1",
+		start: 0,
+		end: 5,
+		action: "The door opens. Rain falls.",
+		framing: "Wide",
+		motion: "Tilt up",
+		sound: "Chime",
+		transition: "Fade",
+	};
+	const original = storyboardText([shot]);
+	for (const edit of [
+		original.replace("Chime · ", ""),
+		original
+			.replace("Chime · ", "")
+			.replace("Rain falls.", "Rain falls. Cut to the window."),
+		original.replace("Tilt up", "Tilt · up"),
+		original.replace("Wide · Tilt up · ", ""),
+	]) {
+		expect(readStoryboard(edit, [shot]).error).toContain("S1");
+	}
+	const silent = original.replace("Chime", "");
+	expect(readStoryboard(silent, [shot]).shots).toEqual([
+		{ ...shot, sound: undefined },
+	]);
+	const withDot = { ...shot, action: "Read the sign ‘Exit · West’." };
+	expect(readStoryboard(storyboardText([withDot]), [withDot]).shots).toEqual([
+		withDot,
+	]);
+	const legacy = original.replace(" · Wide", " Wide");
+	expect(
+		readStoryboard(editableStoryboard(legacy, [shot]), [shot]).shots,
+	).toEqual([shot]);
 });
 test("a storyboard revision stores its own shot timings and leaves its parent intact", () => {
 	const parent = demo.assets[3];
