@@ -183,7 +183,10 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [
 		"Make video prompts from the attached storyboard",
+		"Make video prompts with the attached storyboard",
 		"Convert this storyboard to video prompts",
+		"Storyboard to video prompts",
+		"Convert the selected shot list to video prompts",
 		"Using my selected storyboard, write video prompts",
 		"Use the saved shot list to create video prompts",
 		"Make video prompts based on the revised storyboard",
@@ -206,6 +209,26 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Video prompts",
 	]);
 	expect(fresh.outputs?.[1].content).toContain("fireflies");
+});
+test("combined storyboard and prompt requests generate one new shared sequence", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const text of [
+		"Create a storyboard to start, then generate video prompts",
+		"Make video prompts along with the storyboard.",
+		"Make video prompts together with the shot list",
+		"Create a storyboard and turn it into video prompts",
+	]) {
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.outputs?.map((output) => output.kind)).toEqual([
+			"Storyboard",
+			"Video prompts",
+		]);
+		const shots = result.outputs?.[0].shots;
+		expect(shots).toHaveLength(5);
+		const prompts = result.outputs?.[1].content;
+		expect(prompts).not.toContain("Boot lands");
+		for (const shot of shots ?? []) expect(prompts).toContain(shot.action);
+	}
 });
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);

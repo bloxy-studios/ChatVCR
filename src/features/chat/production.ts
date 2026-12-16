@@ -348,15 +348,19 @@ function write(
 	}
 }
 function workIntent(text: string) {
-	// Strip the source phrase before matching the requested output types.
-	const intent = text.replace(
-		/\b(?:from|for|use|using|with|based\s+on)\s+(?:(?:this|the|my|that|our|saved|attached|selected|edited|current|revised|existing)\s+)*(?:storyboard|shot\s+list)\b/gi,
+	// "Along with" joins two outputs. A plain "with" can introduce the source.
+	const intent = text
+		.replace(/\b(?:along|together)\s+with\b/gi, "and")
+		.replace(
+			/\b(?:from|for|use|using|with|based\s+on)\s+(?:(?:this|the|my|that|our|saved|attached|selected|edited|current|revised|existing)\s+)*(?:storyboard|shot\s+list)\b/gi,
+			" ",
+		);
+	// Remove only the conversion clause, keeping outputs requested before it.
+	// Bare "storyboard to …" is shorthand only at the start of the request.
+	const target = intent.replace(
+		/\b(?:turn|convert|transform)\b.*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i,
 		" ",
 	);
-	const destination = intent.match(
-		/\b(?:(?:turn|convert|transform)\b.*?\binto|(?:storyboard|shot list)\s+to)\s+(.+)/i,
-	)?.[1];
-	const target = destination ?? intent;
 	const requested = formats.filter(([, , pattern]) => pattern.test(target));
 	const kinds = /complete package|all outputs|full package/i.test(text)
 		? formats
