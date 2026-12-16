@@ -351,7 +351,7 @@ const creation =
 	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
 // With an object, "storyboard" can itself be the creation verb.
 const storyboardCommand =
-	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i;
+	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every|this)\b|that\b(?=\s*(?:$|[,;.!?\n]|(?:scene|opening|short|sequence|shot|idea|script|story|part|ending|video|and|then|first|please)\b)))/i;
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {

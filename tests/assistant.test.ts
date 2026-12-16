@@ -210,6 +210,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Make video prompts based on the revised storyboard",
 		"I edited the storyboard. Turn it into video prompts",
 		"Storyboard attached. Turn it into video prompts.",
+		"Storyboard that Alex edited. Turn it into video prompts.",
+		"Storyboard that the director revised. Convert it to video prompts.",
 		"Shot list is attached. Turn it into video prompts.",
 		"Turn up the contrast in the video prompts to create a dramatic look",
 		"Using my notes along with the saved storyboard, generate video prompts",
@@ -248,6 +250,7 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"A storyboard, please. Turn it into video prompts.",
 		"Storyboard first, then turn it into video prompts.",
 		"Storyboard the opening. Turn it into video prompts.",
+		"Storyboard that scene. Turn it into video prompts.",
 		"Please storyboard a short, then convert it to video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
@@ -266,6 +269,7 @@ test("a relative clause can qualify a storyboard in a list of sources", () => {
 	for (const text of [
 		"Write a script from both the notes and storyboard that I attached",
 		"Write a script from my notes and storyboard that was uploaded",
+		"Write a script from my notes and storyboard that Alex edited",
 	]) {
 		expect(
 			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
