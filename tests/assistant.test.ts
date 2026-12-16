@@ -127,6 +127,44 @@ test("complete package covers the requested duration with continuity", () => {
 	});
 	expect(board.outputs?.map((item) => item.kind)).toEqual(["Storyboard"]);
 });
+test("a new package and its prompts follow the requested topic with an unrelated board attached", () => {
+	const saved = { ...demo.assets[3], brief: demo.chats[0].brief };
+	const result = answer({
+		...base,
+		mode: "work",
+		sources: [saved],
+		text: "Create a complete package about fireflies",
+	});
+	expect(result.outputs).toHaveLength(7);
+	const board = result.outputs?.find((item) => item.kind === "Storyboard");
+	expect(board?.shots?.[0].action).toContain("fireflies");
+	for (const output of result.outputs ?? []) {
+		expect(output.content).not.toMatch(/Maya|sand|surf|plankton|footprint/i);
+		if (output.kind?.endsWith("prompts")) {
+			for (const shot of board?.shots ?? []) {
+				expect(output.content).toContain(shot.action);
+			}
+		}
+	}
+	const fresh = answer({
+		...base,
+		mode: "work",
+		sources: [saved],
+		text: "Write video prompts about fireflies",
+	});
+	expect(fresh.outputs?.[0].content).toContain("fireflies");
+	expect(fresh.outputs?.[0].content).not.toContain("Boot lands");
+	const conversion = answer({
+		...base,
+		mode: "work",
+		sources: [saved],
+		text: "Make video prompts based on this storyboard",
+	});
+	expect(conversion.outputs?.map((item) => item.kind)).toEqual([
+		"Video prompts",
+	]);
+	expect(conversion.outputs?.[0].content).toContain("Boot lands");
+});
 test("convert the saved storyboard into one prompt per original shot", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const result = answer({

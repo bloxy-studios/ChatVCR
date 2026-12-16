@@ -21,6 +21,7 @@ const oceanTopic =
 	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
 function briefFor(
 	{ text, brief: previous, sources }: Request,
+	requestedTopic: string | undefined,
 	board?: Asset,
 ): Brief {
 	const brief = board?.brief ?? previous;
@@ -34,7 +35,7 @@ function briefFor(
 		? Math.round(Number(duration[1]) * (/^m/i.test(duration[2]) ? 60 : 1))
 		: undefined;
 	const topic =
-		text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1] ??
+		requestedTopic ??
 		brief?.topic ??
 		board?.source ??
 		(sources.some((s) => s.channelId === "channel-1") || oceanTopic.test(text)
@@ -342,12 +343,11 @@ export function compose(request: Request): Reply {
 	const destination = request.text.match(
 		/\b(?:turn|convert|transform)\b.*?\binto\s+(.+)/i,
 	)?.[1];
-	const target =
-		destination ??
-		request.text.replace(
-			/\b(?:from|for|using) (?:this |the |my |that |saved )*storyboard\b/i,
-			"",
-		);
+	const intent = request.text.replace(
+		/\b(?:from|for|using|based on) (?:this |the |my |that |saved )*storyboard\b/i,
+		"",
+	);
+	const target = destination ?? intent;
 	const requested = formats.filter(([, , pattern]) => pattern.test(target));
 	const kinds = /complete package|all outputs|full package/i.test(request.text)
 		? formats
@@ -356,14 +356,20 @@ export function compose(request: Request): Reply {
 			: formats.filter(([kind]) =>
 					["Script", "Voice", "Storyboard"].includes(kind),
 				);
-	const board = kinds.some(
-		([kind]) => kind === "Image prompts" || kind === "Video prompts",
-	)
+	const requestedTopic = intent.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1];
+	// When creating a storyboard, its prompts must share the new sequence.
+	const convertShots =
+		!requestedTopic &&
+		!kinds.some(([kind]) => kind === "Storyboard") &&
+		kinds.some(
+			([kind]) => kind === "Image prompts" || kind === "Video prompts",
+		);
+	const board = convertShots
 		? request.sources.find(
 				(source) => source.kind === "Storyboard" && source.shots?.length,
 			)
 		: undefined;
-	const brief = briefFor(request, board);
+	const brief = briefFor(request, requestedTopic, board);
 	const ocean = oceanTopic.test(brief.topic);
 	const shots = sequence(brief, ocean, board?.shots);
 	const outputs: Output[] = kinds.map(([kind, name]) => ({
