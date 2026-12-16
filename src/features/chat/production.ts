@@ -349,9 +349,21 @@ function write(
 }
 const creation =
 	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
-// With an object, "storyboard" can itself be the creation verb.
-const storyboardCommand =
-	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every|this)\b|that\b(?=\s*(?:$|[,;.!?\n]|(?:scene|opening|short|sequence|shot|idea|script|story|part|ending|video|and|then|first|please)\b)))/i;
+function storyboardCommand(clause: string) {
+	const object = /^\s*(?:please\s+)?storyboard\s+(.+)/i.exec(clause)?.[1];
+	if (!object) return false;
+	if (!/^that\b/i.test(object))
+		return /^(?:it|the|my|our|a|an|your|each|every|this)\b/i.test(object);
+	// "That" can point at any subject ("that new concept"). Only treat
+	// it as a relative clause when it describes the existing board.
+	const description = object
+		.slice(4)
+		.trim()
+		.split(/[,;.!?\n]/, 1)[0];
+	return !/^(?:i|we|you|they|he|she|was|is|has|had)\b|\s(?:\w+ed|sent|made|drew|wrote|gave|did)\b/i.test(
+		description,
+	);
+}
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
@@ -380,7 +392,7 @@ function outputRequest(text: string) {
 		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b(?=\s*(?:[,;.!?\n]|$|(?:first|please|and|then|about|of|for|on|with)\b))/i;
 	return creation.test(earlier) ||
 		nounRequest.test(earlier) ||
-		earlier.split(/[;.!?\n]/).some((clause) => storyboardCommand.test(clause))
+		earlier.split(/[;.!?\n]/).some(storyboardCommand)
 		? earlier + target
 		: target;
 }
@@ -389,7 +401,7 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	const next = input.slice(index + join.length);
 	// A relative clause ("storyboard that I attached") still describes
 	// the input. A standalone pronoun is the object of a new command.
-	if (storyboardCommand.test(next)) return join;
+	if (storyboardCommand(next)) return join;
 	const clause =
 		input
 			.slice(0, index)

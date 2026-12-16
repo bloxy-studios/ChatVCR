@@ -261,6 +261,8 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"Storyboard first, then turn it into video prompts.",
 		"Storyboard the opening. Turn it into video prompts.",
 		"Storyboard that scene. Turn it into video prompts.",
+		"Storyboard that intro. Turn it into video prompts.",
+		"Storyboard that new concept, then convert it to video prompts.",
 		"Please storyboard a short, then convert it to video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
@@ -280,6 +282,7 @@ test("a relative clause can qualify a storyboard in a list of sources", () => {
 		"Write a script from both the notes and storyboard that I attached",
 		"Write a script from my notes and storyboard that was uploaded",
 		"Write a script from my notes and storyboard that Alex edited",
+		"Write a script from notes and storyboard that my collaborator sent",
 	]) {
 		expect(
 			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
@@ -291,6 +294,7 @@ test("an imperative after a source list starts another Work instruction", () => 
 		"Write a script from my notes and storyboard it",
 		"Write a script from my notes and storyboard that.",
 		"Write a script from notes and storyboard the opening",
+		"Write a script from my notes and storyboard that concept",
 	]) {
 		expect(
 			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
