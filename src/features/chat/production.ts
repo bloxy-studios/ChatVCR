@@ -499,16 +499,33 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	return source >= 0 && !creation.test(clause.slice(source)) ? "using" : join;
 }
 function onlyColdOpen(intent: string): boolean {
-	// "Cold open script" and "script for a cold open" name the same
-	// deliverable. A "script with a cold open" still requests a full script.
 	const output = intent.replace(durationPattern, " ").replace(/\s+/g, " ");
-	const rest = output.replace(
-		/\b(?:(?:script|narration) for (?:(?:a|the|this|my) )?)?cold[ -]open(?: (?:script|narration))?\b/i,
-		"",
-	);
-	return (
-		rest !== output && !formats.some(([, , pattern]) => pattern.test(rest))
-	);
+	// "Script for a cold open" can name the opening alone or introduce a
+	// list of beats. Keep the script request when it covers the whole story.
+	const opening =
+		/\b(?:(?:script|narration) for (?:(?:a|the|this|my) )?)?cold[ -]open(?: (?:script|narration))?\b/i.exec(
+			output,
+		);
+	if (
+		!opening ||
+		/\b(?:full|complete|entire|whole)(?:[- ]length)? (?:script|narration)\b/i.test(
+			output,
+		)
+	)
+		return false;
+	const after = output.slice(opening.index + opening[0].length);
+	const nextItem = /^(?:, *| (?:and|plus|then|followed by) )(.+)/i.exec(
+		after,
+	)?.[1];
+	if (
+		nextItem &&
+		/^(?:(?:a|an|the|one|two|three|\d+) (?:[\w-]+ ){0,2})?(?:scenes?|beats?|setup|discovery|reveal|payoff|ending|outro|loop)\b/i.test(
+			nextItem,
+		)
+	)
+		return false;
+	const rest = output.slice(0, opening.index) + after;
+	return !formats.some(([, , pattern]) => pattern.test(rest));
 }
 
 function workIntent(text: string) {

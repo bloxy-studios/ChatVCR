@@ -625,6 +625,9 @@ test("a cold open script names one opening, while separate deliverables stay sep
 		"Write a 6-second cold open script.",
 		"Write a 6-second cold-open script for a 30-second video.",
 		"Draft the script for a 6-second cold open.",
+		"Draft a script for a 6-second cold open about a film's final scene.",
+		"Draft a 6-second cold open, start with a scene at night.",
+		"Draft a 6-second cold open script, echo the final scene.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.outputs?.map((o) => o.name)).toEqual(["Cold open"]);
@@ -638,6 +641,21 @@ test("a cold open script names one opening, while separate deliverables stay sep
 		text: "Create a script and storyboard with a cold open.",
 	});
 	expect(both.outputs?.map((o) => o.kind)).toEqual(["Script", "Storyboard"]);
+});
+test("a script that lists a cold open alongside other beats includes the full sequence", () => {
+	for (const text of [
+		"Write a full script for a cold open, two scenes, and a payoff.",
+		"Write the full 45-second script for a cold open and the rest of the story.",
+		"Write a script for a cold open and a final scene.",
+		"Draft narration for the cold-open followed by the reveal.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.outputs?.map((o) => o.name)).toEqual(["Script"]);
+		const script = result.outputs?.[0].content;
+		expect(script).toContain("· Setup");
+		expect(script).toContain("· Discovery");
+		expect(script).toContain("· Payoff");
+	}
 });
 test("lengths after the cold open are independent of the full video duration", () => {
 	const video = answer({

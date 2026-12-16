@@ -575,6 +575,30 @@ test("asking for a definition between drafts preserves the opening and full vide
 	);
 });
 
+test("a full script can build on a six-second opening for 30 seconds of footage", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const drafts = page.locator(".answer .attachment");
+	await send(
+		page,
+		"Write a 6-second cold open for 30 seconds of archival footage.",
+	);
+	await expect(drafts).toHaveCount(1);
+	await expect(page.locator(".rich").first()).toContainText(
+		"00:00 – 00:06 · Cold open",
+	);
+	await send(
+		page,
+		"Write a full script for a cold open, two scenes, and a payoff.",
+	);
+	await expect(drafts).toHaveCount(2);
+	await drafts.last().click();
+	await expect(page.getByLabel("Edit draft")).toHaveValue(
+		/· Setup[\s\S]*· Discovery[\s\S]*· Payoff[\s\S]*00:30 · Loop/,
+	);
+});
+
 test("copy and edit a question without losing its answer or an unrelated composer draft", async ({
 	page,
 }) => {
