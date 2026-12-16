@@ -374,6 +374,9 @@ function outputRequest(text: string) {
 }
 
 function sourceConjunction(join: string, index: number, input: string): string {
+	const next = input.slice(index + join.length);
+	if (/^\s+storyboard\s+(?:it|this|that|the|my|our|a|an)\b/i.test(next))
+		return join;
 	const clause =
 		input
 			.slice(0, index)

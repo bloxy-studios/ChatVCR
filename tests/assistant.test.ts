@@ -243,6 +243,16 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		for (const shot of shots ?? []) expect(prompts).toContain(shot.action);
 	}
 });
+test("an imperative after a source list starts another Work instruction", () => {
+	for (const text of [
+		"Write a script from my notes and storyboard it",
+		"Write a script from notes and storyboard the opening",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Script", "Storyboard"]);
+	}
+});
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const request = { ...base, ...selection, mode: "work" as const };
