@@ -103,6 +103,16 @@ test("synopsis boards expose editable timed directions and reject malformed cuts
 		readStoryboard(edited.replace("00:03", "00:99"), shots).error,
 	).toBeDefined();
 });
+test("a damaged final range cannot merge the last shot into its predecessor", () => {
+	const { content, shots } = demo.assets[3];
+	const original = editableStoryboard(content, shots);
+	for (const range of ["00:37 00:45", "00:37 to 00:45", "– 00:45"]) {
+		const edited = original.replace("00:37 – 00:45", range);
+		expect(readStoryboard(edited, shots).error).toContain("time range");
+	}
+	const shorter = original.slice(0, original.indexOf("00:37 – 00:45"));
+	expect(readStoryboard(shorter, shots).shots).toEqual(shots?.slice(0, 4));
+});
 test("a storyboard revision stores its own shot timings and leaves its parent intact", () => {
 	const parent = demo.assets[3];
 	const shots = [

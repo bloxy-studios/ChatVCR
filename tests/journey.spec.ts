@@ -161,6 +161,11 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 	const editor = page.getByLabel("Edit draft");
 	const original = await editor.inputValue();
 	const replacement = "A red crab crosses the frame.";
+	await editor.fill(original.replace("00:37 – 00:45", "00:37 00:45"));
+	await expect(page.locator(".editor [role=alert]")).toContainText(
+		"time range",
+	);
+	await expect(button(page, "Save to Library")).toBeDisabled();
 	await editor.fill(original.replace("00:03", "00:04"));
 	await expect(page.locator(".editor [role=alert]")).toContainText(
 		"contiguous",
