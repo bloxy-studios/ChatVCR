@@ -421,10 +421,10 @@ function workIntent(text: string) {
 	const explicit = label
 		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
 		: subject;
-	// A topic reference can introduce either the actual subject or a
-	// follow-up instruction about how to film the same sequence.
+	// Require an instruction's object or direction. A production verb
+	// alone can also be part of a subject such as "Focus groups".
 	const instruction =
-		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\b/i;
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
 	const requestedTopic =
 		explicit &&
 		!/^(?:it|this|that)$/i.test(explicit) &&

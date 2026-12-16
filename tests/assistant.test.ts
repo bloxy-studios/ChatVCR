@@ -283,6 +283,19 @@ test("an imperative after a source list starts another Work instruction", () => 
 		).toEqual(["Script", "Storyboard"]);
 	}
 });
+test("an explicit subject can start with a production term", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const subject of [
+		"Focus groups in market research",
+		"Frame rates in animation",
+		"Change management",
+	]) {
+		const text = `Make video prompts about this subject: ${subject}`;
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.brief?.topic).toBe(subject);
+		expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	}
+});
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const request = { ...base, ...selection, mode: "work" as const };
@@ -292,6 +305,7 @@ test("camera placement and focus instructions keep the selected storyboard's top
 		"Write video prompts with the camera on a dolly",
 		"Make video prompts about the same topic — make the first shot a close-up",
 		"Make video prompts about this subject: keep the existing timing",
+		"Make video prompts about this subject: focus on the footprints",
 	]) {
 		const result = answer({ ...request, text });
 		expect(result.brief?.topic).toBe("Why the ocean glows");
