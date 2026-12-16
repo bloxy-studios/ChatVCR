@@ -196,6 +196,59 @@ test("a full script follows the drafted opening unless the creator changes its l
 		"00:00 – 00:02 · Hook",
 	);
 });
+test("a converted storyboard replaces an older opening on the same topic", () => {
+	const board = demo.assets[3];
+	const refs = [{ id: board.id, version: board.version }];
+	const input = { ...request, ...resolveSelection(demo, refs) };
+	const text =
+		"Write a 45-second script with a 6-second cold open about Why the ocean glows.";
+	const original = answer({ ...input, text });
+	const history: Message[] = [
+		{ ...prompt, text },
+		{ id: "original", role: "assistant", ...original },
+	];
+	const conversion = "Convert this storyboard into 30-second video prompts.";
+	const converted = answer(
+		requestContext(
+			{ ...input, text: conversion, brief: original.brief },
+			history,
+		),
+	);
+	expect(converted.brief?.topic).toBe(original.brief?.topic);
+	expect(converted.text).toContain("00:00 – 00:02");
+	const next = answer(
+		requestContext(
+			{
+				...input,
+				text: "Write a script and keep the converted cuts.",
+				brief: converted.brief,
+				previousStoryboard: refs[0],
+			},
+			[
+				...history,
+				{ ...prompt, id: "u2", text: conversion },
+				{ id: "converted", role: "assistant", ...converted, references: refs },
+			],
+		),
+	);
+	expect(next.text).toContain("00:00 – 00:02 · Hook");
+	expect(next.text).toContain("00:25 – 00:30 · Loop");
+	const custom = answer({
+		...input,
+		previousStoryboard: refs[0],
+		brief: converted.brief,
+		sources: [
+			{
+				...board,
+				content:
+					"00:00 – 00:08 · S1\nThe tide rises.\n\n00:08 – 00:30 · S2\nThe tide falls.",
+			},
+		],
+		text: "Write a script and keep the cuts.",
+	});
+	expect(custom.text).toContain("00:00 – 00:08");
+	expect(custom.text).toContain("00:08 – 00:30");
+});
 test("writing a cold open produces an editable script", async () => {
 	const result = await generate({
 		...start,

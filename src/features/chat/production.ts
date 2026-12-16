@@ -362,8 +362,11 @@ function script(brief: Brief, shots: Shot[], ocean: boolean): string {
 			];
 	const cues = ["Watch.", "Right there.", "Spot it?", "Zoom out.", "Again?"];
 	const pace = wordsPerMinute(brief.voice) ?? defaultPace;
+	const custom = shots.length !== full.length;
 	const lines = shots.map((shot, i) =>
-		fitLine(shot.end - shot.start, pace, full[i], short[i], cues[i]),
+		custom
+			? fitLine(shot.end - shot.start, pace, shot.action)
+			: fitLine(shot.end - shot.start, pace, full[i], short[i], cues[i]),
 	);
 	const words = wordCount(lines.join(" "));
 	const spoken = Math.ceil((words * 60) / pace);
@@ -382,9 +385,11 @@ function script(brief: Brief, shots: Shot[], ocean: boolean): string {
 				[
 					interval(s) +
 						" · " +
-						["Hook", "Setup", "Discovery", "Payoff", "Loop"][i],
+						(custom
+							? s.id
+							: ["Hook", "Setup", "Discovery", "Payoff", "Loop"][i]),
 					lines[i],
-					`On screen · ${captions[i]}`,
+					`On screen · ${custom ? s.action : captions[i]}`,
 				]
 					.filter(Boolean)
 					.join("\n"),
@@ -411,11 +416,7 @@ function write(
 		: `a field location for ${topic}, soft side light`;
 	switch (kind) {
 		case "Script":
-			return script(
-				brief,
-				shots.length === 5 ? shots : sequence(brief, ocean),
-				ocean,
-			);
+			return script(brief, shots, ocean);
 		case "Character":
 			return (
 				character +
@@ -643,10 +644,16 @@ export function previousOpening(
 		if (!brief) continue;
 		const prompt = messages[i - 1];
 		if (brief.topic !== topic || prompt.role !== "user" || !prompt.text) return;
-		const timing = requestedTiming(
-			prompt.text,
-			workIntent(prompt.text).openingOnly,
-		);
+		const intent = workIntent(prompt.text);
+		// A conversion establishes a new sequence even for the same topic.
+		// The rendered video prompts include the actual (possibly retimed) cut.
+		if (intent.convertShots && messages[i].references?.length) {
+			const cut = /^00:00 – (\d{2}):(\d{2}) · \d+ seconds · /m.exec(
+				messages[i].text ?? "",
+			);
+			return cut ? Number(cut[1]) * 60 + Number(cut[2]) : undefined;
+		}
+		const timing = requestedTiming(prompt.text, intent.openingOnly);
 		if (timing.standalone) return Math.min(timing.standalone, brief.duration);
 		if (timing.firstCut !== undefined) return timing.firstCut;
 	}
@@ -682,10 +689,28 @@ export function compose(request: Request): Reply {
 	const { kinds, requestedTopic, convertShots, openingOnly } = workIntent(
 		request.text,
 	);
-	// Use the last attachment when the original and its edit are both selected.
+	const timing = requestedTiming(request.text, openingOnly);
+	// Keep the converted board's actual cuts only while that revision is
+	// selected. A new topic or explicit opening length starts a new sequence.
+	const preserveCuts =
+		!requestedTopic &&
+		!timing.firstCut &&
+		!openingOnly &&
+		kinds.some(([kind]) => kind === "Script") &&
+		/\b(?:keep|retain|preserve|match|follow|reuse|use)\b[^.!?\n]*\b(?:cuts|timings?|shot lengths)\b/i.test(
+			request.text,
+		);
+	const converted = request.previousStoryboard;
 	const source = convertShots
 		? request.sources.filter((source) => source.kind === "Storyboard").pop()
-		: undefined;
+		: preserveCuts && converted
+			? request.sources.find(
+					(s) =>
+						s.kind === "Storyboard" &&
+						s.id === converted.id &&
+						s.version === converted.version,
+				)
+			: undefined;
 	const saved =
 		source &&
 		readStoryboard(
@@ -698,7 +723,6 @@ export function compose(request: Request): Reply {
 			text: "Add timed shots to this storyboard in the workspace before generating prompts.",
 		};
 	const board = source && { ...source, shots: saved?.shots };
-	const timing = requestedTiming(request.text, openingOnly);
 	const brief = briefFor(request, requestedTopic, timing, board);
 	if (timing.standalone) {
 		const text = coldOpen(
