@@ -6,6 +6,9 @@ import { clock } from "./production";
 import { available, type Output, type Message } from "../../data/model";
 import { Icon, Tool } from "../../ui/Icon";
 import "./messages.css";
+import { copyText } from "../../data/reply/platform";
+import { AssistantMessage, PreviousText } from "./reply/AssistantMessage";
+import { Question } from "./reply/Question";
 
 export function Comparison({
 	items,
@@ -138,12 +141,36 @@ function Assistant({ message: m, notify }: Props) {
 	const unavailable = () => notify("Not available in this preview");
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(textOf(m));
+			await copyText(textOf(m));
 			notify("Copied");
 		} catch {
 			notify("Copy unavailable. Select the text to copy it.");
 		}
 	}
+	const attachments = cards.map((card) => (
+		<button
+			type="button"
+			className="attachment"
+			key={card.name}
+			onClick={() =>
+				card.id ? openFile(card.id) : notify(`Example file · ${card.caption}`)
+			}
+		>
+			<Icon name="FileText" size={22} />
+			<span className="truncate">
+				{card.name}
+				<small>{card.caption}</small>
+			</span>
+			<span className="spacer" />
+			<Icon name="ArrowUpRight" />
+		</button>
+	));
+	if (m.reply)
+		return (
+			<AssistantMessage message={m} record={m.reply} outputs={outputs}>
+				{attachments}
+			</AssistantMessage>
+		);
 	return (
 		<article className="answer">
 			{m.activity && (
@@ -173,7 +200,7 @@ function Assistant({ message: m, notify }: Props) {
 					)}
 				</>
 			)}
-			{m.text && <p className="plain">{m.text}</p>}
+			{m.text && <PreviousText message={m} text={m.text} />}
 			{m.citations?.length ? (
 				<div className="citations">
 					{m.citations.map((c) => {
@@ -269,26 +296,7 @@ function Assistant({ message: m, notify }: Props) {
 			{m.notes?.map((note, i) => (
 				<p key={note}>{i === 1 ? <strong>{note}</strong> : note}</p>
 			))}
-			{cards.map((card) => (
-				<button
-					type="button"
-					className="attachment"
-					key={card.name}
-					onClick={() =>
-						card.id
-							? openFile(card.id)
-							: notify(`Example file · ${card.caption}`)
-					}
-				>
-					<Icon name="FileText" size={22} />
-					<span className="truncate">
-						{card.name}
-						<small>{card.caption}</small>
-					</span>
-					<span className="spacer" />
-					<Icon name="ArrowUpRight" />
-				</button>
-			))}
+			{attachments}
 			{m.description && <p>{emphasis(m.description)}</p>}
 			{m.list && (
 				<ul>
@@ -324,32 +332,24 @@ function Assistant({ message: m, notify }: Props) {
 	);
 }
 export function Entry({ message: m, notify }: Props) {
-	const [more, setMore] = useState(false);
 	return (
 		<section
 			data-message={m.id}
 			data-mode={m.mode}
 			aria-label={`${m.mode === "work" ? "Work" : "Chat"} · ${m.role}`}
 		>
-			{m.mode && !m.time && !m.activity && !m.id.startsWith("chat-") && (
-				<span className="mode-note">{m.mode === "work" ? "Work" : "Chat"}</span>
-			)}
+			{m.mode &&
+				!m.reply &&
+				!m.time &&
+				!m.activity &&
+				!m.id.startsWith("chat-") && (
+					<span className="mode-note">
+						{m.mode === "work" ? "Work" : "Chat"}
+					</span>
+				)}
 			{m.time && <div className="timestamp">{m.time}</div>}
 			{m.role === "user" ? (
-				<div className="bubble">
-					{m.text}
-					{more && `\n\n${m.more}`}
-					{m.more && (
-						<button
-							type="button"
-							aria-expanded={more}
-							onClick={() => setMore(!more)}
-						>
-							{more ? "Show less" : "Show more"}
-							<Icon name="ChevronDown" size={12} />
-						</button>
-					)}
-				</div>
+				<Question message={m} />
 			) : (
 				<Assistant message={m} notify={notify} />
 			)}

@@ -1,6 +1,10 @@
 import type { Block, Part } from "../../data/reply/contract";
 import { selectedOption, visibleBlocks } from "../../data/reply/contract";
-import type { ReplyFile, ReplyRecord } from "../../data/reply/resources";
+import {
+	collectFiles,
+	type ReplyFile,
+	type ReplyRecord,
+} from "../../data/reply/resources";
 import { serializeMessage } from "../../data/reply/serialize";
 import {
 	normalizeProviderEvent,
@@ -134,12 +138,15 @@ export async function generate({
 	const common = { id: ids.messageId, mode, project, channelId, references };
 	let legacy: Reply | undefined;
 	let files: ReplyFile[] = [];
-	let durationMs: number | undefined;
+	let durationMs = request.brief
+		? Math.round(request.brief.duration * 1000)
+		: undefined;
 	const transport = new AbortController();
 	async function* parts(): AsyncGenerator<ProviderPart> {
 		if (service.stream) {
 			yield* service.stream(request, transport.signal, (results) => {
-				files = results;
+				if (!transport.signal.aborted)
+					files = collectFiles([...files, ...results.slice(0, 32)]);
 			});
 			return;
 		}
@@ -165,7 +172,7 @@ export async function generate({
 			service.delay,
 		);
 		if (replay) {
-			files = replay.files;
+			files = collectFiles(replay.files);
 			durationMs = replay.durationMs;
 			yield* replay.events;
 		} else {

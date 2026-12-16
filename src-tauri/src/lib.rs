@@ -1,3 +1,4 @@
+mod exports;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -54,7 +55,12 @@ async fn change_workspace(
 }
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
+            exports::download_text,
+            exports::copy_text,
+            exports::open_web_link,
             load_workspace,
             fetch_thread,
             change_workspace

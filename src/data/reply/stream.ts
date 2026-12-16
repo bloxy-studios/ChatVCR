@@ -151,16 +151,20 @@ function apply(run: Run, event: WireEvent): Run {
 
 export function reduceMessage(run: Run, raw: unknown): Run {
 	if (run.status !== "streaming") return run;
+	// Discard unrelated or replayed events before interpreting their payload.
+	if (raw && typeof raw === "object") {
+		if ("runId" in raw && raw.runId !== run.runId) return run;
+		if ("messageId" in raw && raw.messageId !== run.messageId) return run;
+		if (
+			"seq" in raw &&
+			typeof raw.seq === "number" &&
+			(raw.seq < run.next || run.waiting.has(raw.seq))
+		)
+			return run;
+	}
 	const parsed = wireEvent.safeParse(raw);
 	if (!parsed.success) return interrupt(run);
 	const event = parsed.data;
-	if (
-		event.runId !== run.runId ||
-		event.messageId !== run.messageId ||
-		event.seq < run.next ||
-		run.waiting.has(event.seq)
-	)
-		return run;
 	if (event.seq > run.next) {
 		// Never keep arbitrary tool objects in the reorder queue without a size bound.
 		if (
@@ -252,14 +256,15 @@ export async function* normalizeProviderEvent(
 				throw Error("Tool input too large");
 			continue;
 		}
+		if (part.kind === "status") {
+			yield event("status", { stage: part.stage });
+			continue;
+		}
 		if (blockId) {
 			yield event("text.end", { blockId });
 			blockId = undefined;
 		}
 		switch (part.kind) {
-			case "status":
-				yield event("status", { stage: part.stage });
-				break;
 			case "block":
 				yield event("block", { block: part.block });
 				break;
@@ -301,35 +306,50 @@ export async function runStream(
 	let stop = () => {};
 	const cancel = () => stop();
 	signal.addEventListener("abort", cancel, { once: true });
+	let deadline = performance.now() + idleMs;
 	let lastUpdate = -Infinity;
+	let flush: ReturnType<typeof setTimeout> | undefined;
+	function publish() {
+		clearTimeout(flush);
+		flush = undefined;
+		if (signal.aborted || run.status !== "streaming") return;
+		lastUpdate = performance.now();
+		update(run);
+	}
 	try {
 		while (!signal.aborted && run.status === "streaming") {
+			const remaining = deadline - performance.now();
+			if (remaining <= 0) break;
 			const canceled = new Promise<undefined>((resolve) => {
 				stop = () => resolve(undefined);
 			});
-			timer = setTimeout(
-				stop,
-				run.waiting.size ? Math.min(idleMs, 2000) : idleMs,
-			);
+			timer = setTimeout(stop, remaining);
 			const item = await Promise.race([iterator.next(), canceled]);
 			clearTimeout(timer);
 			if (!item || item.done || signal.aborted) break;
 			const previous = run;
 			run = reduceMessage(run, item.value);
-			const now = performance.now();
-			if (
-				run.status === "streaming" &&
-				(now - lastUpdate >= 32 || previous.stage !== run.stage)
-			) {
-				lastUpdate = now;
-				update(run);
+			if (run.status !== "streaming" || run === previous) continue;
+			// Only contiguous progress resets the timeout. Duplicates, late events
+			// and queued data cannot postpone recovery from a missing sequence.
+			if (run.next === previous.next) {
+				deadline = Math.min(deadline, performance.now() + 2000);
+				continue;
 			}
+			deadline =
+				performance.now() +
+				(run.waiting.size ? Math.min(idleMs, 2000) : idleMs);
+			// Flush the last burst even if the provider pauses before its next event.
+			const delay = 32 - (performance.now() - lastUpdate);
+			if (delay <= 0 || previous.stage !== run.stage) publish();
+			else flush ??= setTimeout(publish, delay);
 		}
 	} catch {
 		// Transport errors may contain provider data. Expose only the saved partial answer.
 		return interrupt(run);
 	} finally {
 		clearTimeout(timer);
+		clearTimeout(flush);
 		signal.removeEventListener("abort", cancel);
 		void iterator.return?.().catch(() => undefined);
 	}

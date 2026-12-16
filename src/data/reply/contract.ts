@@ -146,10 +146,11 @@ function isConsistent(block: Block, earlier: Block[]): boolean {
 export function timingWarning(
 	plan: Part<"shotPlan">,
 	durationMs?: number,
+	startMs = 0,
 ): string | undefined {
 	if (
 		plan.shots.some(
-			(item, i) => item.startMs !== (plan.shots[i - 1]?.endMs ?? 0),
+			(item, i) => item.startMs !== (plan.shots[i - 1]?.endMs ?? startMs),
 		)
 	)
 		return "There is a gap between the planned shots.";

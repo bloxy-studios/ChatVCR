@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { Panel } from "./features/workspace/Panel";
+import { Panel, type PanelHandle } from "./features/workspace/Panel";
 import { useMedia } from "./app/useMedia";
 import { useRef, useState } from "react";
 import { Tool, Icon } from "./ui/Icon";
@@ -13,7 +13,6 @@ import {
 } from "./features/library/Creator";
 import { Collection } from "./features/library/Collection";
 import { CreatorDialog } from "./features/library/Dialogs";
-import type { DocumentDraft } from "./features/workspace/document";
 import { useWorkspace } from "./app/useWorkspace";
 
 export default function App() {
@@ -39,7 +38,7 @@ export default function App() {
 function Desktop({ store }: { store: Store }) {
 	const { data, notice, notify } = store;
 	const conversation = useChat(store);
-	const panel = useRef<{ open: (doc: DocumentDraft) => void }>(null);
+	const panel = useRef<PanelHandle>(null);
 	const [collapsed, hide] = useState(false);
 	const [drawer, show] = useState(false);
 	const [split, setSplit] = useState(false);
@@ -68,6 +67,7 @@ function Desktop({ store }: { store: Store }) {
 			maximize(false);
 			if (overlay) close();
 		},
+		(key, doc) => panel.current?.follow(key, doc),
 	);
 	const { view } = resources;
 	function navigate(id: string) {

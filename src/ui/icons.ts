@@ -62,6 +62,7 @@ export const icons = [
 	"ArrowDown",
 	"Volume",
 	"ThumbsDown",
+	"Undo",
 	"FileZip",
 	"Image",
 	"Globe",

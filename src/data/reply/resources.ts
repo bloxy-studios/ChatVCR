@@ -86,21 +86,28 @@ function verifiedFile(value: unknown): ReplyFile | undefined {
 }
 
 // Files arrive through a separate, application-owned tool result, never via a block.
-export function registerFiles(input: Record<string, unknown>): ReplyFile[] {
+export function collectFiles(entries: readonly unknown[]): ReplyFile[] {
 	const files: ReplyFile[] = [];
 	let budget = 1_048_576;
-	for (const [id, entry] of Object.entries(input).slice(0, 32)) {
-		const file =
-			entry && typeof entry === "object"
-				? verifiedFile({ ...entry, id })
-				: undefined;
-		if (!file) continue;
+	for (const entry of entries.slice(0, 32)) {
+		const file = verifiedFile(entry);
+		if (!file || files.some((existing) => existing.id === file.id)) continue;
 		const size = byteSize(file.content);
 		if (size > budget) continue;
 		files.push(file);
 		budget -= size;
 	}
 	return files;
+}
+
+export function registerFiles(input: Record<string, unknown>): ReplyFile[] {
+	return collectFiles(
+		Object.entries(input)
+			.slice(0, 32)
+			.map(([id, entry]) =>
+				entry && typeof entry === "object" ? { ...entry, id } : undefined,
+			),
+	);
 }
 
 const recordSchema = z.object({
@@ -127,17 +134,11 @@ export function hydrateMessage(message: Message): Message {
 		return { ...message, reply: undefined, replyState: undefined };
 	const { response, files, ...metadata } = parsed.data;
 	const state = stateSchema.safeParse(message.replyState);
-	const registry = Object.fromEntries(
-		files.flatMap((entry) => {
-			const file = verifiedFile(entry);
-			return file ? [[file.id, file]] : [];
-		}),
-	);
 	return {
 		...message,
 		reply: {
 			...metadata,
-			files: registerFiles(registry),
+			files: collectFiles(files),
 			response: validateResponse(response, message.text ?? "", message.id),
 		},
 		replyState: state.success ? state.data : { choices: {} },

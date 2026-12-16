@@ -27,7 +27,8 @@ export function History({ id, messages, positions, notify, pending }: Props) {
 		let visible = false;
 		function remember() {
 			if (!view || !visible || !view.clientHeight) return;
-			const bottom = view.scrollHeight - view.scrollTop - view.clientHeight < 4;
+			const bottom =
+				view.scrollHeight - view.scrollTop - view.clientHeight < 32;
 			const top = view.getBoundingClientRect().top;
 			const row = Array.from(
 				view.querySelectorAll<HTMLElement>("[data-message]"),
@@ -75,11 +76,14 @@ export function History({ id, messages, positions, notify, pending }: Props) {
 						<Entry message={m} notify={notify} key={m.id} />
 					))}
 					{!count && <p className="detail">No messages yet</p>}
-					{pending && (
-						<p className="detail" role="status">
-							Preparing response…
-						</p>
-					)}
+					{pending &&
+						!messages.some(
+							(message) => message.reply?.status === "streaming",
+						) && (
+							<p className="detail" role="status">
+								Preparing response…
+							</p>
+						)}
 				</section>
 			</div>
 			{jump && (

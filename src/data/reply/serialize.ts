@@ -36,7 +36,7 @@ export function shotRange(startMs: number, endMs: number): string {
 }
 export function planRows(plan: Part<"shotPlan">): string[][] {
 	return [
-		["Time", "Picture", "Voice"],
+		["Time", "Picture", "Voiceover"],
 		...plan.shots.map((s) => [
 			shotRange(s.startMs, s.endMs),
 			s.visual,

@@ -15,6 +15,7 @@ import type {
 	Output,
 } from "../../data/model";
 import type { Store, useChat } from "../chat/useChat";
+import { useSpeech } from "../chat/reply/useSpeech";
 import {
 	fromAsset,
 	fromOutput,
@@ -42,10 +43,12 @@ export function useCreator(
 	conversation: ReturnType<typeof useChat>,
 	open: OpenDocument,
 	showDraft: () => void,
+	followPreview: (key: string, doc: DocumentDraft) => void,
 ) {
 	const { data, notify, go, mutate, temporary } = store;
 	const { composer, attach, chat } = conversation;
 	const [view, setView] = useState<View>();
+	const speech = useSpeech(conversation.id, view);
 	const [expanded, setExpanded] = useState<string>();
 	const [modal, setModal] = useState<Modal>();
 	const origin = useRef<HTMLElement | null>(null);
@@ -123,6 +126,8 @@ export function useCreator(
 		original,
 		openOutput,
 		openDocument: open,
+		followPreview,
+		speech,
 		replies: conversation.replies,
 		save,
 		mutate,

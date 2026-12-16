@@ -16,7 +16,7 @@ export function Dialog({
 	useLayoutEffect(() => {
 		const el = ref.current;
 		el?.showModal();
-		el?.querySelector("input")?.focus();
+		el?.querySelector<HTMLElement>("input, textarea")?.focus();
 		return () => el?.close();
 	}, []);
 	return (

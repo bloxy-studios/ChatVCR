@@ -20,6 +20,40 @@ import {
 } from "../src/data/reply/stream";
 
 const fixture = contract.parse(rawFixture);
+test("a later status does not turn an unfinished streaming URL into an active link", async () => {
+	async function* parts(): AsyncGenerator<ProviderPart> {
+		yield "More at https://exam";
+		yield { kind: "status", stage: "writing" };
+		yield "ple.org/section";
+	}
+	let current = beginRun(ids);
+	for await (const event of normalizeProviderEvent(ids, parts())) {
+		current = reduceMessage(current, event);
+		if (current.response.blocks.length && current.next === 4)
+			expect(current.active).toBe("text-1");
+	}
+	expect(current.response.blocks).toEqual([
+		{
+			type: "markdown",
+			id: "text-1",
+			text: "More at https://example.org/section",
+		},
+	]);
+});
+test("stale and duplicate events are ignored even if their body is outdated", () => {
+	const run = reduceMessage(beginRun(ids), events[0]);
+	const oldStatus = {
+		...ids,
+		version: 1,
+		type: "status",
+		stage: "obsolete",
+		seq: 0,
+	};
+	expect(reduceMessage(run, oldStatus)).toBe(run);
+	expect(reduceMessage(run, { ...oldStatus, runId: "previous", seq: 1 })).toBe(
+		run,
+	);
+});
 test("one-character deltas preserve whitespace, split Unicode and unfinished fences on Stop", async () => {
 	const text = "a 🐋\n~~~ts\n\tconst name = 'blue'\n";
 	const control = new AbortController();
@@ -40,6 +74,53 @@ test("one-character deltas preserve whitespace, split Unicode and unfinished fen
 	const fresh = { ...ids, runId: "second" };
 	expect(reduceMessage(beginRun(fresh), events[0]).next).toBe(0);
 });
+test("a short burst of text is displayed while the provider waits for more data", async () => {
+	const controller = new AbortController();
+	async function* burst() {
+		yield "First";
+		yield " words";
+		await new Promise(() => {});
+	}
+	const visible: string[] = [];
+	const result = await runStream(
+		ids,
+		normalizeProviderEvent(ids, burst()),
+		controller.signal,
+		(run) => {
+			const block = run.response.blocks[0];
+			if (block?.type === "markdown" && block.text) {
+				visible.push(block.text);
+				if (block.text === "First words") controller.abort();
+			}
+		},
+		500,
+	);
+	expect(visible[visible.length - 1]).toBe("First words");
+	expect(result.status).toBe("interrupted");
+	expect(result.response.blocks[0]).toMatchObject({ text: "First words" });
+});
+
+test("duplicates beyond a sequence gap cannot keep a stalled answer alive", async () => {
+	async function* missing() {
+		yield* events.slice(0, 5);
+		for (let i = 0; i < 16; i++) {
+			yield events[6];
+			await new Promise((resolve) => setTimeout(resolve, 6));
+		}
+		yield* events.slice(5);
+	}
+	const result = await runStream(
+		ids,
+		missing(),
+		new AbortController().signal,
+		() => {},
+		50,
+	);
+	expect(result.status).toBe("interrupted");
+	expect(result.response).toEqual(replay(events.slice(0, 5)).response);
+	expect(result.waiting.size).toBe(0);
+});
+
 test("a stalled transport has bounded recovery, even with no iterator return", async () => {
 	async function* stalled() {
 		yield* events.slice(0, 5);

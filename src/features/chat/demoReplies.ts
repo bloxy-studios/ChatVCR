@@ -161,7 +161,9 @@ async function* localParts(
 			' or a [reference](https://commonmark.org/).\n\n~~~json\n{\n\t"shot": "🌊"\n}\n~~~\n\n| Shot | Time |\n|---|---|\n| First | 3 |\n| Last | 4 |';
 		return;
 	}
-	for (const asset of request.sources.filter((a) => a.media)) {
+	const media = request.sources.filter((asset) => asset.media);
+	if (!media.length) yield "No media is attached.";
+	for (const asset of media) {
 		yield {
 			kind: "block",
 			block: {
@@ -192,12 +194,11 @@ export function replay(
 		};
 	}
 	if (
-		/\bcold open\b|^\/(?:markdown|table)\b/i.test(request.text) ||
+		/\bcold open\b|^\/(?:markdown|table|media)\b/i.test(request.text) ||
 		(request.selection &&
 			/next \d+ seconds|quieter voice|continue|selected opening/i.test(
 				request.text,
-			)) ||
-		(/^\/media\b/i.test(request.text) && request.sources.some((a) => a.media))
+			))
 	)
 		return {
 			events: normalizeProviderEvent(ids, localParts(request, signal, delay)),

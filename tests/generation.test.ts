@@ -42,6 +42,48 @@ const start = {
 	update: () => {},
 };
 const fast = { ...demoService, delay: 0 };
+test("file results arrive in batches, omit missing bytes and use safe local names before persistence", async () => {
+	const service: ChatService = {
+		...unconfiguredService,
+		async *stream(_context, _signal, register) {
+			register([
+				{
+					id: "one",
+					name: "../One.pdf",
+					mime: "text/markdown",
+					content: "First",
+				},
+			]);
+			yield {
+				kind: "block",
+				block: { type: "file", id: "first", assetId: "one" },
+			};
+			register([
+				{
+					id: "two",
+					name: "second.txt",
+					mime: "text/plain",
+					content: "Second",
+				},
+				{ id: "absent", name: "missing.txt", mime: "text/plain", content: "" },
+			]);
+			yield {
+				kind: "block",
+				block: { type: "file", id: "second", assetId: "two" },
+			};
+			yield {
+				kind: "block",
+				block: { type: "file", id: "third", assetId: "absent" },
+			};
+		},
+	};
+	const answer = await generate({ ...start, service });
+	expect(answer.reply.files.map((f) => f.name)).toEqual([
+		"One.md",
+		"second.txt",
+	]);
+	expect(answer.text).toBe("One.md\n\nsecond.txt\n\nFile unavailable");
+});
 test("actual demo adapter remaps the fixture, persists exact app files and carries only the visible choice into the next request", async () => {
 	const result = await generate({ ...start, service: fast });
 	expect(result.reply?.response.blocks).toEqual<unknown>(fixture.blocks);
@@ -74,6 +116,76 @@ test("actual demo adapter remaps the fixture, persists exact app files and carri
 	expect(offline.text).toContain("No creator assistant");
 	expect(offline.reply?.files).toHaveLength(0);
 });
+test("offline table and voice follow-ups use the last displayed plan", async () => {
+	const first = await generate({ ...start, service: fast });
+	const next = (text: string) =>
+		generate({
+			...start,
+			request: requestContext({ ...request, text }, [prompt, first]),
+			service: fast,
+		});
+	const table = await next("/table");
+	expect(table.reply.response.blocks[1]).toMatchObject({
+		type: "table",
+		columns: ["Picture", "Voiceover", "Seconds"],
+	});
+	expect(table.text).toContain("Push in on the blue footprint");
+	expect(table.text).not.toContain("Frame the dark horizon.");
+	const direction = await next("Give Maya a quieter voice");
+	expect(direction.text).toContain("The footprint");
+	expect(direction.text).toContain("microphone");
+	const continuation = await next("Write the next 35 seconds");
+	expect(continuation.text).toContain("Tilt from the footprint");
+});
+
+test("the demo only issues media blocks for available assets and carries the accessible title", async () => {
+	const mediaRequest = { ...request, text: "/media" };
+	const none = await generate({
+		...start,
+		request: mediaRequest,
+		service: fast,
+	});
+	expect(none.text).toBe("No media is attached.");
+	const data = {
+		...demo,
+		assets: demo.assets.map((asset) => {
+			if (asset.id !== "asset-5") return asset;
+			const media: typeof asset.media = {
+				mime: "audio/wav",
+				base64: "AQIDBA==",
+			};
+			return { ...asset, media };
+		}),
+	};
+	const withAudio = await generate({
+		...start,
+		data,
+		request: { ...mediaRequest, ...resolveSelection(data, request.references) },
+		service: fast,
+	});
+	expect(withAudio.reply.response.blocks[0]).toMatchObject({
+		type: "media",
+		assetId: "asset-5",
+		alt: "After dark on the reef",
+	});
+	expect(withAudio.text).toContain("After dark on the reef");
+	expect(withAudio.text).not.toContain("AQIDBA==");
+});
+
+test("stopping a delayed demo before the first content interrupts the wait and leaves no files", async () => {
+	const controller = new AbortController();
+	const pending = generate({
+		...start,
+		service: { ...demoService, delay: 10000 },
+		signal: controller.signal,
+		update: () => setTimeout(() => controller.abort(), 0),
+	});
+	const result = await pending;
+	expect(result.reply.status).toBe("interrupted");
+	expect(result.reply.files).toEqual([]);
+	expect(result.text).toBe("No text received.");
+});
+
 test("typed stream, cancellation and retry isolate selection, revision and prompt context", async () => {
 	const control = new AbortController();
 	const service: ChatService = {
@@ -109,6 +221,30 @@ test("typed stream, cancellation and retry isolate selection, revision and promp
 		retry.reply && visibleBlocks(retry.reply.response, {}).map((b) => b.id),
 	).toContain("plan-footprint");
 });
+test("typed plans retain the timed brief for duration and gap checks", async () => {
+	const service: ChatService = {
+		...unconfiguredService,
+		async *stream() {
+			yield { kind: "response", response: fixture, fallback: "Plan" };
+		},
+	};
+	const brief = {
+		duration: 12,
+		topic: "Waves",
+		audience: "Kids",
+		aspect: "9:16",
+		tone: "Calm",
+		character: "Maya",
+		voice: "Quiet",
+		ending: "Loop",
+	};
+	const timed = { ...start, request: { ...request, brief } };
+	const result = await generate({ ...timed, service });
+	expect(result.reply.durationMs).toBe(12000);
+	const replay = await generate({ ...timed, service: fast });
+	expect(replay.reply.durationMs).toBe(10000);
+});
+
 test("legacy text and complete typed provider calls use one reducer", async () => {
 	const legacy: ChatService = {
 		async reply() {

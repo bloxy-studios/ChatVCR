@@ -16,8 +16,12 @@ const shortcuts: Record<string, IconName> = {
 	Voiceover: "AudioLines",
 	Canvas: "GridSquares",
 };
+export interface PanelHandle {
+	open: (doc: DocumentDraft) => void;
+	follow: (key: string, doc: DocumentDraft) => void;
+}
 interface Props {
-	ref: Ref<{ open: (doc: DocumentDraft) => void }>;
+	ref: Ref<PanelHandle>;
 	open: boolean;
 	close: () => void;
 	maximize: () => void;
@@ -79,7 +83,13 @@ export function Panel({
 		else if (!doc && !side && !query) update({ doc: next });
 		else add(next);
 	}
-	useImperativeHandle(ref, () => ({ open: openDocument }));
+	useImperativeHandle(ref, () => ({
+		open: openDocument,
+		follow(key, next) {
+			// Preserve an edited branch in its own tab when its preview changes.
+			if (doc?.key === key) openDocument(next);
+		},
+	}));
 	if (!open) return null;
 	const term = query.trim().toLowerCase();
 	const matches = term
