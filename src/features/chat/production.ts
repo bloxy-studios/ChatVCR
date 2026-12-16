@@ -1,4 +1,4 @@
-import type { AssetKind, Brief, Output, Shot } from "../../data/model";
+import type { Asset, AssetKind, Brief, Output, Shot } from "../../data/model";
 import type { Reply, Request } from "./assistant";
 
 export function clock(seconds: number): string {
@@ -19,7 +19,12 @@ const formats: [AssetKind, string, RegExp][] = [
 ];
 const oceanTopic =
 	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
-function briefFor({ text, brief, sources }: Request): Brief {
+function briefFor(
+	{ text, brief: previous, sources }: Request,
+	board?: Asset,
+): Brief {
+	const brief = previous ?? board?.brief;
+	const savedDuration = board?.shots?.[board.shots.length - 1]?.end;
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;
 	const duration = text.match(
@@ -31,6 +36,7 @@ function briefFor({ text, brief, sources }: Request): Brief {
 	const topic =
 		text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1] ??
 		brief?.topic ??
+		board?.source ??
 		(sources.some((s) => s.channelId === "channel-1") || oceanTopic.test(text)
 			? "Why the ocean glows"
 			: (selected("Script")?.split(".")[0].slice(0, 96) ??
@@ -48,7 +54,10 @@ function briefFor({ text, brief, sources }: Request): Brief {
 			)?.[1] ??
 			brief?.audience ??
 			"Curious viewers",
-		duration: Math.max(5, Math.min(600, requested ?? brief?.duration ?? 45)),
+		duration: Math.max(
+			5,
+			Math.min(600, requested ?? savedDuration ?? brief?.duration ?? 45),
+		),
 		aspect:
 			text.match(/\b(9:16|16:9|1:1|4:5)\b/)?.[1] ??
 			(/vertical/i.test(text)
@@ -82,11 +91,25 @@ function briefFor({ text, brief, sources }: Request): Brief {
 				: "Match the opening frame to close the loop."),
 	};
 }
-function sequence(brief: Brief, ocean: boolean): Shot[] {
+function sequence(brief: Brief, ocean: boolean, saved?: Shot[]): Shot[] {
 	const { duration, topic, ending } = brief;
-	const times = [0, 3, 10, 22, 37, 45].map((v, i) =>
-		Math.max(i, Math.min(duration - (5 - i), Math.round((duration * v) / 45))),
-	);
+	const ends = saved?.map((shot) => shot.end) ?? [3, 10, 22, 37, 45];
+	const original = ends[ends.length - 1];
+	if (saved && original === duration) return saved;
+	// Scale the cut points together, leaving at least one second per shot.
+	const times = [0];
+	for (const [i, end] of ends.entries()) {
+		const scaled = Math.round((duration * end) / original);
+		const latest = duration - (ends.length - i - 1);
+		times.push(Math.max(times[i] + 1, Math.min(latest, scaled)));
+	}
+	if (saved) {
+		return saved.map((shot, i) => ({
+			...shot,
+			start: times[i],
+			end: times[i + 1],
+		}));
+	}
 	const directions = ocean
 		? [
 				[
@@ -238,7 +261,11 @@ function write(
 		: `a field location for ${topic}, soft side light`;
 	switch (kind) {
 		case "Script":
-			return script(brief, shots, ocean);
+			return script(
+				brief,
+				shots.length === 5 ? shots : sequence(brief, ocean),
+				ocean,
+			);
 		case "Character":
 			return (
 				character +
@@ -268,51 +295,29 @@ function write(
 				.join("\n");
 		case "Storyboard":
 			return shots
-				.map(
-					(s) =>
-						interval(s) +
-						" · " +
-						s.id +
-						"\n" +
-						s.action +
-						" " +
-						s.framing +
-						" · " +
-						s.motion +
-						" · " +
-						s.sound +
-						" · " +
-						s.transition,
-				)
+				.map((s) => {
+					const cues = [s.framing, s.motion, s.sound, s.transition].filter(
+						Boolean,
+					);
+					return `${interval(s)} · ${s.id}\n${s.action} ${cues.join(" · ")}`.trim();
+				})
 				.join("\n\n");
 		case "Image prompts":
 		case "Video prompts":
 			return shots
 				.map((s) => {
-					const still =
-						s.id +
-						" · " +
-						aspect +
-						" · " +
-						s.framing +
-						" at " +
-						setting +
-						". " +
-						character +
-						" " +
-						s.action;
-					return kind === "Image prompts"
-						? still
-						: still +
-								"\n" +
-								(s.end - s.start) +
-								" seconds · " +
-								s.motion +
-								". Start on " +
-								s.framing?.toLowerCase() +
-								". End on the completed action. " +
-								s.transition +
-								".";
+					const framing = s.framing ?? "Medium shot";
+					const still = `${s.id} · ${aspect} · ${framing} at ${setting}. ${character} ${s.action}`;
+					if (kind === "Image prompts") return still;
+					return [
+						still,
+						`${interval(s)} · ${s.end - s.start} seconds · ${s.motion ?? "Hold steady"}.`,
+						`Start on ${framing.toLowerCase()}. End on the completed action.`,
+						s.sound,
+						s.transition ?? "Cut on action",
+					]
+						.filter(Boolean)
+						.join("\n");
 				})
 				.join("\n\n");
 		case "Packaging":
@@ -334,15 +339,16 @@ function write(
 	}
 }
 export function compose(request: Request): Reply {
-	const brief = briefFor(request);
-	const ocean = oceanTopic.test(brief.topic);
-	const shots = sequence(brief, ocean);
 	const destination = request.text.match(
 		/\b(?:turn|convert|transform)\b.*?\binto\s+(.+)/i,
 	)?.[1];
-	const requested = formats.filter(([, , pattern]) =>
-		pattern.test(destination ?? request.text),
-	);
+	const target =
+		destination ??
+		request.text.replace(
+			/\b(?:from|for|using) (?:this |the |my |that |saved )*storyboard\b/i,
+			"",
+		);
+	const requested = formats.filter(([, , pattern]) => pattern.test(target));
 	const kinds = /complete package|all outputs|full package/i.test(request.text)
 		? formats
 		: requested.length
@@ -350,6 +356,16 @@ export function compose(request: Request): Reply {
 			: formats.filter(([kind]) =>
 					["Script", "Voice", "Storyboard"].includes(kind),
 				);
+	const board = kinds.some(
+		([kind]) => kind === "Image prompts" || kind === "Video prompts",
+	)
+		? request.sources.find(
+				(source) => source.kind === "Storyboard" && source.shots?.length,
+			)
+		: undefined;
+	const brief = briefFor(request, board);
+	const ocean = oceanTopic.test(brief.topic);
+	const shots = sequence(brief, ocean, board?.shots);
 	const outputs: Output[] = kinds.map(([kind, name]) => ({
 		id: crypto.randomUUID(),
 		name,

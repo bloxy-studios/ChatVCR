@@ -127,6 +127,86 @@ test("complete package covers the requested duration with continuity", () => {
 	});
 	expect(board.outputs?.map((item) => item.kind)).toEqual(["Storyboard"]);
 });
+test("convert the saved storyboard into one prompt per original shot", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	const result = answer({
+		...base,
+		...selection,
+		mode: "work",
+		text: "Turn this storyboard into image and video prompts",
+	});
+	expect(result.outputs?.map((o) => o.kind)).toEqual([
+		"Image prompts",
+		"Video prompts",
+	]);
+	for (const output of result.outputs ?? []) {
+		const prompts = output.content?.split("\n\n");
+		expect(prompts).toHaveLength(5);
+		for (const [i, shot] of (selection.sources[0].shots ?? []).entries()) {
+			expect(prompts?.[i]).toContain(shot.id);
+			expect(prompts?.[i]).toContain(shot.action);
+			expect(prompts?.[i]).toContain("yellow rain jacket");
+			expect(prompts?.[i]).not.toContain("undefined");
+		}
+	}
+});
+test("video prompts inherit the selected revision's timing, framing, sound, motion and cut", () => {
+	const board = {
+		...demo.assets[3],
+		brief: demo.chats[0].brief && { ...demo.chats[0].brief, aspect: "16:9" },
+		shots: [
+			{
+				id: "B",
+				start: 0,
+				end: 6,
+				action: "Light the lantern",
+				framing: "Wide angle",
+				motion: "Dolly left",
+				sound: "Chime",
+				transition: "Fade to red",
+			},
+			{ id: "A", start: 6, end: 19, action: "Lower the lantern" },
+		],
+	};
+	const result = answer({
+		...base,
+		mode: "work",
+		sources: [board],
+		text: "Write video prompts for this storyboard",
+	});
+	expect(result.outputs?.map((o) => o.kind)).toEqual(["Video prompts"]);
+	expect(result.brief?.duration).toBe(19);
+	const prompts = result.outputs?.[0].content?.split("\n\n");
+	expect(prompts).toHaveLength(2);
+	for (const detail of [
+		"B · 16:9",
+		"6 seconds",
+		"Light the lantern",
+		"Wide angle",
+		"Dolly left",
+		"Chime",
+		"Fade to red",
+	]) {
+		expect(prompts?.[0]).toContain(detail);
+	}
+	expect(prompts?.[1]).toContain("A · 16:9");
+	expect(prompts?.[1]).toContain("13 seconds");
+	expect(prompts?.[1]).toContain("Lower the lantern");
+});
+test("an explicit new duration retimes saved shots without rewriting their actions", () => {
+	const selected = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	const result = answer({
+		...base,
+		...selected,
+		mode: "work",
+		text: "Convert this storyboard into 30-second video prompts",
+	});
+	expect(result.outputs?.[0].content).toContain("00:25 – 00:30");
+	expect(result.outputs?.[0].content).toContain(
+		"Return to the first footprint.",
+	);
+	expect(selected.sources[0].shots?.[4].end).toBe(45);
+});
 test("a glow in a firefly story does not select the ocean production template", () => {
 	for (const sources of [[], base.sources]) {
 		const result = answer({

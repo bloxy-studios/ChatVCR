@@ -88,6 +88,26 @@ test("Tide Notes uses only the selected two openings, removes one and starts cle
 	await expect(page.locator(".reference")).toHaveCount(0);
 	await expect(input(page)).toHaveValue("");
 });
+test("Work uses the selected Library storyboard to produce video prompts", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await page.locator("nav").getByText("Library").click();
+	await button(page, "Visuals").click();
+	await page
+		.locator(".library-row")
+		.filter({ hasText: "Five-shot storyboard" })
+		.click();
+	await button(page, "Use in Work").click();
+	await input(page).fill("Turn this storyboard into video prompts");
+	await input(page).press("Enter");
+	await page.locator(".answer .attachment").click();
+	const prompts = page.getByLabel("Edit draft");
+	await expect(prompts).toHaveValue(/Boot lands\. Sand flashes blue\./);
+	await expect(prompts).toHaveValue(/00:37 – 00:45 · 8 seconds/);
+	await expect(prompts).toHaveValue(/Return to the first footprint\./);
+	await capture(page, "storyboard-prompts");
+});
 test("carry evidence to Work, edit the voice and reopen its source after reload", async ({
 	page,
 }) => {
