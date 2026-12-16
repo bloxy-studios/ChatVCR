@@ -1,3 +1,6 @@
+import type { ReplyRecord, ReplyState } from "./reply/resources";
+import type { Stage } from "./reply/stream";
+
 export interface Named {
 	id: string;
 	name: string;
@@ -44,6 +47,21 @@ export interface Citation extends Reference {
 	startSeconds: number;
 }
 export interface Asset {
+	media?: {
+		mime:
+			| "image/png"
+			| "image/jpeg"
+			| "image/webp"
+			| "audio/mpeg"
+			| "audio/wav"
+			| "video/mp4"
+			| "video/webm";
+		base64: string;
+		width?: number;
+		height?: number;
+		durationMs?: number;
+		captions?: string;
+	};
 	id: string;
 	title: string;
 	kind: AssetKind;
@@ -116,6 +134,10 @@ export interface Source extends Named {
 	entries: string[];
 }
 export interface Message {
+	reply?: ReplyRecord;
+	replyState?: ReplyState;
+	stage?: Stage;
+	project?: string;
 	id: string;
 	role: string;
 	mode?: Mode;
