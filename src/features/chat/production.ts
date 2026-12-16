@@ -351,7 +351,7 @@ const creation =
 	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
 // With an object, "storyboard" can itself be the creation verb.
 const storyboardCommand =
-	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i;
+	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every|this)\b|that\b(?=\s*(?:$|[,;.!?\n]|(?:scene|opening|short|sequence|shot|idea|script|story|part|ending|video|and|then|first|please)\b)))/i;
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
@@ -361,6 +361,13 @@ function outputRequest(text: string) {
 		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
 		(title) => "_".repeat(title.length),
 	);
+	// In "Storyboard ‘Title’ to follow the script", the script is a
+	// constraint on the requested storyboard, not the conversion target.
+	const purpose =
+		/^\s*(storyboard|shot\s+list)\s+(?:_+\s+)?to\s+(?:follow|match|reflect|fit|illustrate|accompany|align\s+with)\s+(?:(?:the|my|our|this|that|a|an|existing|attached|saved)\s+)*(?:script|narration|voiceover|voice|character sheet|shot list)\b/i.exec(
+			syntax,
+		);
+	if (purpose) return purpose[1] + text.slice(purpose[0].length);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+(?:_+\s+)?(?:into|to)\s+/i.exec(
 			syntax,
@@ -424,7 +431,7 @@ function workIntent(text: string) {
 	// Require an instruction's object or direction. A production verb
 	// alone can also be part of a subject such as "Focus groups".
 	const instruction =
-		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|aspect\s+ratio|format|duration|orientation|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
 	const requestedTopic =
 		explicit &&
 		!/^(?:it|this|that)$/i.test(explicit) &&

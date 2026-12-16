@@ -210,6 +210,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Make video prompts based on the revised storyboard",
 		"I edited the storyboard. Turn it into video prompts",
 		"Storyboard attached. Turn it into video prompts.",
+		"Storyboard that Alex edited. Turn it into video prompts.",
+		"Storyboard that the director revised. Convert it to video prompts.",
 		"Shot list is attached. Turn it into video prompts.",
 		"Turn up the contrast in the video prompts to create a dramatic look",
 		"Using my notes along with the saved storyboard, generate video prompts",
@@ -237,6 +239,16 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 	]);
 	expect(fresh.outputs?.[1].content).toContain("fireflies");
 });
+test("the purpose of storyboarding a named film does not request a script", () => {
+	for (const text of [
+		"Storyboard ‘The Great Escape’ to follow the script",
+		"Storyboard “The Script!” to match the narration",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Storyboard"]);
+	}
+});
 test("combined storyboard and prompt requests generate one new shared sequence", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [
@@ -248,6 +260,7 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"A storyboard, please. Turn it into video prompts.",
 		"Storyboard first, then turn it into video prompts.",
 		"Storyboard the opening. Turn it into video prompts.",
+		"Storyboard that scene. Turn it into video prompts.",
 		"Please storyboard a short, then convert it to video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
@@ -266,6 +279,7 @@ test("a relative clause can qualify a storyboard in a list of sources", () => {
 	for (const text of [
 		"Write a script from both the notes and storyboard that I attached",
 		"Write a script from my notes and storyboard that was uploaded",
+		"Write a script from my notes and storyboard that Alex edited",
 	]) {
 		expect(
 			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
@@ -294,6 +308,23 @@ test("an explicit subject can start with a production term", () => {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.brief?.topic).toBe(subject);
 		expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	}
+});
+test("production overrides after a topic reference reframe the saved shots", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const override of [
+		"switch aspect ratio to 16:9",
+		"change format to 16:9",
+	]) {
+		const result = answer({
+			...base,
+			...selection,
+			mode: "work",
+			text: `Make video prompts about the same topic — ${override}`,
+		});
+		expect(result.brief?.topic).toBe("Why the ocean glows");
+		expect(result.outputs?.[0].content).toContain("Boot lands");
+		expect(result.outputs?.[0].content).toContain("16:9");
 	}
 });
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
