@@ -20,8 +20,11 @@ dialog,
 .menu-row {
 	height: 28.5px;
 	width: 100%;
-	padding: 0 9px;
-	gap: 7px;
+	padding: 0 8px 0 7px;
+	gap: 6px;
+}
+.menu-row .truncate {
+	margin-right: auto;
 }
 .menu-row:enabled:hover,
 .menu-row[aria-expanded="true"],
@@ -32,10 +35,13 @@ dialog,
 .hint {
 	color: var(--text-body);
 }
-.menu-row .icon:last-child,
+.menu-row[aria-expanded] .icon:last-child,
 .hint,
 .menu-heading {
 	color: var(--muted);
+}
+.menu-row[aria-checked="true"] .icon:last-child {
+	color: var(--white);
 }
 .menu-heading {
 	padding: 5px 10px;
@@ -63,6 +69,8 @@ hr,
 }
 .actions .menu-row {
 	height: 31.5px;
+	padding: 0 9px;
+	gap: 7px;
 }
 .actions .menu-heading {
 	padding-top: 5px;

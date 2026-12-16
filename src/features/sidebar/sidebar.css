@@ -7,30 +7,51 @@ aside {
 	user-select: none;
 }
 .window {
+	/* Match the native traffic light centers at 24pt from the top. */
 	height: 48px;
-	padding: 0 10px 0 87px;
+	padding: 0 10px 0 var(--sidebar-toggle-inset);
 	gap: 9px;
+}
+.window,
+.brand .tool {
+	--glyph: 15px;
+	color: var(--icon-muted);
 }
 .window .tool:disabled {
 	color: var(--icon-disabled);
 }
 .brand {
 	height: 44px;
-	padding: 0 19px 0 15px;
+	padding: 0 19px 0 8px;
 	gap: 8px;
 }
+.brand > button:first-child {
+	height: 32px;
+	padding: 0 9px 0 7px;
+	gap: 5px;
+}
 .brand b {
+	min-width: 83px;
+	text-align: left;
 	font-size: 19px;
 	letter-spacing: -0.38px;
 	line-height: 24px;
 }
-.brand .tool {
-	width: 28px;
+.brand b + .icon {
+	color: var(--icon-muted);
+}
+.brand button:is(:enabled:hover, [aria-expanded="true"]),
+.window .tool:enabled:hover {
+	background: var(--surface-selection);
+	color: var(--white);
 }
 nav {
 	flex: 1;
 	overflow: auto;
-	padding: 9px 20px 5px 8px;
+	padding: 9px 0 5px 8px;
+}
+nav > * {
+	max-width: 233px;
 }
 .row {
 	width: 100%;
@@ -43,7 +64,8 @@ nav {
 	display: flex;
 	align-items: center;
 }
-.active,
+.row.active,
+.chat-row:is(:hover, :has(:focus-visible)),
 .row.active:enabled:hover {
 	background: var(--surface-selection);
 	color: var(--white);
@@ -51,19 +73,91 @@ nav {
 .group {
 	margin-top: 16px;
 }
+.group-head,
+.chat-row {
+	gap: 0;
+	padding: 0;
+}
+.group-head > button,
+.chat-title {
+	height: 100%;
+	flex: 1;
+	padding-left: 8px;
+}
+.group-head > button:enabled:hover,
+.chat-title:enabled:hover {
+	background: transparent;
+	color: inherit;
+}
 .group-head {
 	height: 32px;
+	padding-right: 4px;
 	color: var(--muted);
 	font-weight: 500;
 	letter-spacing: 0.04px;
-	gap: 0;
 }
-.group-head button:first-child {
-	flex: 1;
-	height: 100%;
+.group-head > button {
+	gap: 4px;
 }
-.group-head:hover {
-	background: var(--hover);
+.group-head .tool:is(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+	background: var(--surface-selection);
+	color: var(--white);
+}
+.quick {
+	display: flex;
+	align-items: center;
+	flex: none;
+}
+.row:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"])) .quick {
+	opacity: 0;
+}
+.chat-row:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"]))
+	.quick {
+	width: 0;
+	overflow: hidden;
+}
+.fixed
+	.group-head:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"]))
+	> button[aria-expanded="true"]
+	.icon {
+	visibility: hidden;
+}
+/* Keep Figma's 23px circles and glyph spacing inside adjacent 24px targets. */
+.chat-row {
+	padding-right: 2.5px;
+}
+.chat-row .tool {
+	--glyph: 15px;
+	height: 24px;
+	width: 24px;
+	position: relative;
+	isolation: isolate;
+	border-radius: 50%;
+	color: var(--icon-default);
+}
+.chat-row .tool:nth-last-child(3) {
+	padding-left: 2px;
+}
+.chat-row .tool:last-child {
+	padding-right: 2px;
+}
+.chat-row .tool:disabled {
+	color: var(--icon-disabled);
+}
+.chat-row .tool:is(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+	background: transparent;
+	color: var(--white);
+}
+.chat-row
+	.tool:is(:enabled:hover, :focus-visible):not([aria-expanded="true"])::before {
+	content: "";
+	position: absolute;
+	pointer-events: none;
+	z-index: -1;
+	width: 23px;
+	height: 23px;
+	border-radius: 50%;
+	background: var(--surface-menu-highlight);
 }
 .account {
 	height: 91px;
@@ -110,79 +204,6 @@ nav {
 	font-size: 12px;
 	letter-spacing: 0.15px;
 }
-.lights {
-	width: 14px;
-	height: 14px;
-	border-radius: 50%;
-	background: #383838;
-	box-shadow:
-		23px 0 #383838,
-		46px 0 #383838;
-	position: absolute;
-	left: 16px;
-	pointer-events: none;
-}
-.group-head button:first-child {
-	gap: 4px;
-}
-.group-head:is(:hover, :focus-within, :has([aria-expanded="true"].tool)) {
-	color: var(--white);
-	background: var(--hover);
-}
-.group-head > .tool,
-.quick {
-	flex: none;
-}
-.fixed
-	.group-head:not(:hover, :focus-within)
-	button[aria-expanded="true"]
-	.icon {
-	visibility: hidden;
-}
-.quick {
-	display: flex;
-}
-.row:not(:hover, :has(:focus-visible), :has(.tool[aria-expanded="true"]))
-	.quick {
-	width: 0;
-	overflow: hidden;
-	opacity: 0;
-}
-.row:has(.quick) {
-	padding-right: 4px;
-}
-.row .tool:hover {
-	background: var(--surface-menu-highlight);
-}
-.chat-row {
-	gap: 0;
-}
-.chat-title {
-	height: 100%;
-	flex: 1;
-	padding-right: 1px;
-	letter-spacing: -0.16px;
-}
-.chat-row:hover,
-.chat-row:has(:focus-visible) {
-	background: var(--hover);
-}
-.chat-row.active,
-.chat-row:has(.tool[aria-expanded="true"]) {
-	background: var(--surface-selection);
-}
-.chat-title:enabled:hover {
-	background: transparent;
-}
-.chat-row .tool {
-	height: 23px;
-	width: 23px;
-	color: var(--muted);
-}
-.chat-row .tool:hover,
-.chat-row .tool[aria-expanded="true"] {
-	color: var(--white);
-}
 .empty {
 	font: var(--control);
 	color: var(--muted);
@@ -196,13 +217,27 @@ nav {
 	background: var(--accent-business);
 	width: 20px;
 	height: 20px;
-	margin-right: 5px;
+	margin-right: 4px;
+}
+.account-menu {
+	padding: 7px;
+}
+.account-menu .menu-heading {
+	padding: 4px 5px;
+}
+.account-menu .menu-row:is(:enabled:hover, :focus-visible) {
+	background: var(--surface-selection);
+}
+.preferences {
+	padding: 6px;
 }
 .menu-heading .bar {
 	color: var(--white);
 	font: var(--control);
 }
 .menu-heading p {
+	font-size: 12px;
+	line-height: 16px;
 	color: var(--muted);
 }
 .project-mark {
@@ -235,7 +270,4 @@ nav {
 }
 .custom + .group:last-child {
 	margin-top: 16px;
-}
-.chat-row:has(.tool[aria-expanded="true"]) .tool {
-	background: transparent;
 }

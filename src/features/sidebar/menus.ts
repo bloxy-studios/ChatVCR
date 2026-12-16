@@ -4,7 +4,7 @@ import type { IconName } from "../../ui/icons";
 type Option = [string, IconName, boolean?];
 const filters: Option[] = [
 	["ChatVCR", "Clapperboard"],
-	["Codex", "Terminal"],
+	["Codex", "BotSquare"],
 	["Pages", "FileText", true],
 	["Slides", "GalleryVerticalEnd"],
 	["Sheets", "Table"],

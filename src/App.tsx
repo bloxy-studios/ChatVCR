@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { Panel } from "./features/workspace/Panel";
 import { useMedia } from "./app/useMedia";
 import { useState } from "react";
@@ -44,6 +45,9 @@ export default function App() {
 		<div
 			className={`shell${hidden ? " hidden-rail" : ""}${split ? " split" : ""}${full ? " maximized" : ""}`}
 		>
+			{import.meta.env.DEV && !isTauri() && (
+				<span className="lights" aria-hidden="true" />
+			)}
 			<Sidebar
 				{...store}
 				data={data}

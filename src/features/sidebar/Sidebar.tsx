@@ -1,5 +1,4 @@
-import { type ReactNode, useState, useRef } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { type MouseEvent, type ReactNode, useState, useRef } from "react";
 import {
 	type Chat,
 	type Workspace,
@@ -29,6 +28,7 @@ interface Props {
 interface Popup {
 	anchor: HTMLElement;
 	kind: "account" | "preferences" | "row";
+	trigger?: string;
 	chat?: Chat;
 	resume?: boolean;
 }
@@ -120,7 +120,12 @@ export function Sidebar(props: Props) {
 	const open = (next: Popup) =>
 		setMenu(menu?.anchor === next.anchor ? undefined : next);
 	const hidden = data.preferences.hidden;
-	const pref = (anchor: HTMLElement) => open({ anchor, kind: "preferences" });
+	const preferenceTrigger = (trigger: string) => ({
+		"aria-haspopup": "menu" as const,
+		"aria-expanded": menu?.kind === "preferences" && menu.trigger === trigger,
+		onClick: (e: MouseEvent<HTMLButtonElement>) =>
+			open({ anchor: e.currentTarget, kind: "preferences", trigger }),
+	});
 	const search = (id = "") => {
 		setProject(id);
 		setQuery("");
@@ -148,19 +153,14 @@ export function Sidebar(props: Props) {
 						onClick={() => expand(id, !show)}
 					>
 						<span className="truncate">{title}</span>
-						<Icon name={show ? "ChevronDown" : "ChevronRight"} size={12} />
+						<Icon name={show ? "ChevronDown" : "ChevronRight"} size={14} />
 					</button>
 					{(recents || projects) && (
 						<div className="quick">
 							<Tool
 								label={`${title} preferences`}
 								icon="Sliders2Horizontal"
-								aria-expanded={
-									menu?.kind === "preferences" &&
-									menu.anchor.getAttribute("aria-label") ===
-										`${title} preferences`
-								}
-								onClick={(e) => pref(e.currentTarget)}
+								{...preferenceTrigger(id)}
 							/>
 							<Tool
 								label={recents ? "Compose" : "Add project"}
@@ -187,7 +187,6 @@ export function Sidebar(props: Props) {
 					key={chat.id}
 					className={`row chat-row${active === chat.id || menu?.chat?.id === chat.id ? " active" : ""}`}
 					data-chat={chat.id}
-					tabIndex={-1}
 				>
 					<button
 						type="button"
@@ -239,6 +238,7 @@ export function Sidebar(props: Props) {
 						<Tool
 							label="More options"
 							icon="MoreHorizontal"
+							aria-haspopup="menu"
 							aria-expanded={menu?.chat?.id === chat.id}
 							onClick={(e) =>
 								open({ kind: "row", anchor: e.currentTarget, chat })
@@ -262,7 +262,6 @@ export function Sidebar(props: Props) {
 	return (
 		<aside>
 			<div className="window bar" data-tauri-drag-region="">
-				{!isTauri() && <span className="lights" />}
 				<Tool icon="PanelLeft" label="Hide sidebar" onClick={toggle} />
 				<div className="spacer" data-tauri-drag-region="" />
 				<Tool
@@ -279,15 +278,15 @@ export function Sidebar(props: Props) {
 				/>
 			</div>
 			<div className="bar brand">
-				<button type="button" onClick={(e) => pref(e.currentTarget)}>
+				<button type="button" {...preferenceTrigger("brand")}>
 					<b>ChatVCR</b>
-					<Icon name="ChevronDown" size={12} />
+					<Icon name="ChevronDown" size={14} />
 				</button>
 				<div className="spacer" />
 				<Tool
 					icon="ListFilter"
 					label="Filter"
-					onClick={(e) => pref(e.currentTarget)}
+					{...preferenceTrigger("filter")}
 				/>
 				<Tool icon="Search" label="Search" onClick={() => search()} />
 			</div>
@@ -362,10 +361,13 @@ export function Sidebar(props: Props) {
 					<button
 						type="button"
 						className="account-name"
+						aria-haspopup="menu"
 						aria-expanded={menu?.kind === "account"}
 						onClick={(e) => open({ kind: "account", anchor: e.currentTarget })}
 					>
-						<span className="initial">{data.name[0]}</span>
+						<span className="initial" aria-hidden="true">
+							{data.name[0]}
+						</span>
 						{data.name}
 					</button>
 					<div className="status" title="Workspace status">
@@ -383,6 +385,7 @@ export function Sidebar(props: Props) {
 					anchor={menu.anchor}
 					dock="up"
 					width={246}
+					className="account-menu"
 					close={close}
 					heading={
 						<div className="bar">
@@ -403,6 +406,7 @@ export function Sidebar(props: Props) {
 					anchor={menu.anchor}
 					dock="below"
 					width={182}
+					className="preferences"
 					close={close}
 					items={preferences(
 						data.preferences,
@@ -413,7 +417,7 @@ export function Sidebar(props: Props) {
 			)}
 			{chat && menu && (
 				<Menu
-					anchor={menu.anchor.closest<HTMLElement>(".row") ?? menu.anchor}
+					anchor={menu.anchor}
 					dock="right"
 					width={208}
 					close={close}
@@ -441,9 +445,7 @@ export function Sidebar(props: Props) {
 						else
 							requestAnimationFrame(() =>
 								document
-									.querySelectorAll<HTMLElement>(
-										".group-head button:first-child",
-									)
+									.querySelectorAll<HTMLElement>(".group-head > button")
 									.forEach((el) => {
 										if (el.textContent === name)
 											el.scrollIntoView({ block: "nearest" });

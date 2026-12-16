@@ -82,6 +82,7 @@ button:enabled:hover,
 	white-space: nowrap;
 }
 .shell {
+	--sidebar-toggle-inset: 87px;
 	display: flex;
 	height: 100vh;
 	overflow: hidden;
@@ -117,8 +118,27 @@ header {
 .hidden-rail aside {
 	display: none;
 }
+.hidden-rail header:has(> .reopen) {
+	padding-left: var(--sidebar-toggle-inset);
+}
 .reopen {
-	margin-left: 72px;
+	--glyph: 15px;
+	align-self: flex-start;
+	margin-top: 10px;
+}
+.lights {
+	position: absolute;
+	top: 17px;
+	left: 16px;
+	z-index: 7;
+	pointer-events: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #383838;
+	box-shadow:
+		23px 0 #383838,
+		46px 0 #383838;
 }
 .loading {
 	height: 100vh;

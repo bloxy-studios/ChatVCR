@@ -99,6 +99,9 @@
 .maximized main {
 	display: none;
 }
+.maximized.hidden-rail .workspace {
+	border-left: none;
+}
 @media (max-width: 1100px) {
 	.split:not(.hidden-rail) main {
 		flex-basis: calc((100% - 261px) * 0.55);

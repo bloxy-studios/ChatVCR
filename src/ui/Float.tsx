@@ -37,7 +37,10 @@ export function Float({
 				latest.current();
 				return;
 			}
-			const rect = anchor.getBoundingClientRect();
+			// Align chat menus to the row while keeping focus and dismissal on More.
+			const origin =
+				dock === "right" ? (anchor.closest(".row") ?? anchor) : anchor;
+			const rect = origin.getBoundingClientRect();
 			const list = anchor.closest("nav");
 			if (list) {
 				const bounds = list.getBoundingClientRect();
@@ -221,12 +224,11 @@ export function Menu({
 					>
 						<Icon name={item.icon} />
 						<span className="truncate">{item.label}</span>
-						<span className="spacer" />
 						{item.hint && <span className="hint">{item.hint}</span>}
 						{item.items ? (
-							<Icon name="ChevronRight" size={12} />
+							<Icon name="ChevronRight" size={14} />
 						) : item.checked ? (
-							<Icon name="Check" />
+							<Icon name="Check" size={15} />
 						) : null}
 					</button>
 				))}
