@@ -359,7 +359,7 @@ function outputRequest(text: string) {
 		(title) => "_".repeat(title.length),
 	);
 	const conversion =
-		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
+		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+(?:_+\s+)?(?:into|to)\s+/i.exec(
 			syntax,
 		);
 	if (!conversion) return text;

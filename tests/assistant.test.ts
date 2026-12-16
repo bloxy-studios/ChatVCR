@@ -202,6 +202,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		'Turn "The Script! Part 2" into video prompts',
 		"Turn my 'What if?' storyboard into video prompts",
 		"Storyboard to video prompts",
+		'Storyboard "Five-shot storyboard" to video prompts',
+		"Shot list “Script! Part 2” to video prompts",
 		"Convert the selected shot list to video prompts",
 		"Using my selected storyboard, write video prompts",
 		"Use the saved shot list to create video prompts",
