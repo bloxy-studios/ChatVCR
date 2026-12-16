@@ -247,6 +247,8 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"Create a storyboard. Turn it into video prompts.",
 		"A storyboard, please. Turn it into video prompts.",
 		"Storyboard first, then turn it into video prompts.",
+		"Storyboard the opening. Turn it into video prompts.",
+		"Please storyboard a short, then convert it to video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((output) => output.kind)).toEqual([

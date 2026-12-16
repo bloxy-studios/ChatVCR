@@ -349,6 +349,9 @@ function write(
 }
 const creation =
 	/\b(?:make|write|draw|create|draft|generate|produce|design|give|build)\b/i;
+// With an object, "storyboard" can itself be the creation verb.
+const storyboardCommand =
+	/^\s*(?:please\s+)?storyboard\s+(?:(?:it|the|my|our|a|an|your|each|every)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i;
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
@@ -368,7 +371,9 @@ function outputRequest(text: string) {
 	const earlier = text.slice(0, conversion.index);
 	const nounRequest =
 		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b(?=\s*(?:[,;.!?\n]|$|(?:first|please|and|then|about|of|for|on|with)\b))/i;
-	return creation.test(earlier) || nounRequest.test(earlier)
+	return creation.test(earlier) ||
+		nounRequest.test(earlier) ||
+		earlier.split(/[;.!?\n]/).some((clause) => storyboardCommand.test(clause))
 		? earlier + target
 		: target;
 }
@@ -377,12 +382,7 @@ function sourceConjunction(join: string, index: number, input: string): string {
 	const next = input.slice(index + join.length);
 	// A relative clause ("storyboard that I attached") still describes
 	// the input. A standalone pronoun is the object of a new command.
-	if (
-		/^\s+storyboard\s+(?:(?:it|the|my|our|a|an)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i.test(
-			next,
-		)
-	)
-		return join;
+	if (storyboardCommand.test(next)) return join;
 	const clause =
 		input
 			.slice(0, index)
