@@ -52,9 +52,20 @@ export function versionedHistory(
 ): Message[] {
 	const byPrompt = new Map<string, Message>();
 	for (const message of messages) {
-		const key = message.reply?.promptId;
-		if (key && (!byPrompt.has(key) || byPrompt.get(key)?.id !== selected[key]))
-			byPrompt.set(key, message);
+		if (!message.reply) continue;
+		const key = message.reply.promptId;
+		const previous = byPrompt.get(key);
+		const displayed =
+			previous && previous.id === selected[key] ? previous : message;
+		// An unfinished version still uses the prompt's last completed Work
+		// brief for follow-ups. Content and controls belong to the displayed version.
+		const brief = message.brief ?? previous?.brief;
+		byPrompt.set(
+			key,
+			displayed.reply?.status !== "done" && brief
+				? { ...displayed, brief }
+				: displayed,
+		);
 	}
 	const emitted = new Set<string>();
 	return messages.flatMap((m) => {
@@ -72,7 +83,10 @@ export function versionedHistory(
 export function relatedSelection(history: Message[]) {
 	for (let i = history.length - 1; i >= 0; i--) {
 		const { reply, replyState } = history[i];
-		if (reply?.status !== "done") continue;
+		if (reply?.status !== "done") {
+			if (history[i].brief) return;
+			continue;
+		}
 		const choices = replyState?.choices ?? {};
 		const blocks = visibleBlocks(reply.response, choices);
 		const selected = blocks.flatMap((block) => {

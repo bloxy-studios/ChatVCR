@@ -538,7 +538,11 @@ export function previousStoryboard(
 ): Reference | undefined {
 	for (let i = messages.length - 1; i > 0; i--) {
 		const response = messages[i];
-		if (response.role !== "assistant" || !response.outputIds?.length) continue;
+		if (
+			response.role !== "assistant" ||
+			(!response.outputIds?.length && !response.brief)
+		)
+			continue;
 		const prompt = messages[i - 1];
 		if (prompt.role !== "user" || !workIntent(prompt.text ?? "").convertShots)
 			return;

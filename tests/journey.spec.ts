@@ -130,9 +130,7 @@ test("the saved ocean chat restores both excerpts and remembers an explicit remo
 	);
 	await expect(page.locator(".reference")).toHaveCount(0);
 });
-test("retrying an earlier storyboard keeps the current Work brief after reload", async ({
-	page,
-}) => {
+async function twoStoryboards(page: Page) {
 	await page.goto("/");
 	const first = "Write a 15-second horizontal storyboard about fireflies.";
 	const latest = "Write a 60-second vertical storyboard about fossils.";
@@ -143,6 +141,25 @@ test("retrying an earlier storyboard keeps the current Work brief after reload",
 		await expect(button(page, "Try again")).toHaveCount(text === first ? 1 : 2);
 	}
 	await expect(turns.last()).toContainText("fossils · 60 seconds · 9:16");
+	return { first, turns };
+}
+
+async function reopenAndDraft(page: Page, title: string) {
+	await page.reload();
+	await button(page, "Recents").click();
+	await page.locator("nav").getByText(title).first().click();
+	await expect(page.locator(".reply-versions")).toHaveText("2 / 2");
+	await input(page).fill("Now write the script");
+	await input(page).press("Enter");
+	const turns = page.locator(".rich");
+	await expect(turns).toHaveCount(3);
+	await expect(turns.last()).toContainText("fossils · 60 seconds · 9:16");
+}
+
+test("retrying an earlier storyboard keeps the current Work brief after reload", async ({
+	page,
+}) => {
+	const { first, turns } = await twoStoryboards(page);
 	await button(page, "Try again").first().click();
 	await expect(page.locator(".reply-versions")).toHaveText("2 / 2");
 	await expect(turns.first()).toContainText("fireflies · 15 seconds · 16:9");
@@ -154,14 +171,21 @@ test("retrying an earlier storyboard keeps the current Work brief after reload",
 	}, first);
 	expect(chat?.outputs[0].brief?.topic).toBe("fireflies");
 	expect(chat?.brief?.topic).toBe("fossils");
-	await page.reload();
-	await button(page, "Recents").click();
-	await page.locator("nav").getByText(first).first().click();
-	await expect(page.locator(".reply-versions")).toHaveText("2 / 2");
-	await input(page).fill("Now write the script");
-	await input(page).press("Enter");
-	await expect(turns).toHaveCount(3);
-	await expect(turns.last()).toContainText("fossils · 60 seconds · 9:16");
+	await reopenAndDraft(page, first);
+});
+
+test("stopping a retry preserves the last completed brief for that prompt after reload", async ({
+	page,
+}) => {
+	const { first, turns } = await twoStoryboards(page);
+	await page.clock.install();
+	await page.clock.pauseAt(new Date(Date.now() + 10000));
+	await button(page, "Try again").last().press("Enter");
+	await button(page, "Stop generating").press("Enter");
+	await expect(turns.last()).toContainText("Reply interrupted");
+	await page.clock.resume();
+	await reopenAndDraft(page, first);
+	await expect(turns.nth(1)).toContainText("Reply interrupted");
 });
 
 test("Work uses the selected Library storyboard to produce video prompts", async ({

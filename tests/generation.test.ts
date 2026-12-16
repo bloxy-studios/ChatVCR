@@ -259,6 +259,47 @@ test("typed stream, cancellation and retry isolate selection, revision and promp
 		retry.reply && visibleBlocks(retry.reply.response, {}).map((b) => b.id),
 	).toContain("plan-footprint");
 });
+test("stopped retries retain only the prompt's Work brief and supersede earlier choices", async () => {
+	const example = await generate({ ...start, service: fast });
+	const question = {
+		...prompt,
+		id: "u2",
+		text: "Write a 60-second storyboard about fossils.",
+	};
+	const attempt = {
+		...start,
+		promptId: question.id,
+		request: { ...request, text: question.text },
+		service: fast,
+	};
+	const work = await generate(attempt);
+	const controller = new AbortController();
+	controller.abort();
+	const stopped = await generate({
+		...attempt,
+		revision: 2,
+		signal: controller.signal,
+	});
+	const history = versionedHistory(
+		[prompt, example, question, { ...work, outputIds: ["board"] }, stopped],
+		{},
+	);
+	const last = history[history.length - 1];
+	expect(last.brief?.topic).toBe("fossils");
+	expect(last.reply?.status).toBe("interrupted");
+	expect(last.id).toBe(stopped.id);
+	expect(last.outputIds).toBeUndefined();
+	expect(last.reply?.files).toEqual([]);
+	expect(stopped.brief).toBeUndefined();
+	expect(relatedSelection(history)).toBeUndefined();
+	const recovered = { ...work, reply: { ...work.reply, revision: 3 } };
+	const earlier = versionedHistory([question, stopped, recovered], {
+		u2: stopped.id,
+	});
+	expect(earlier[1].id).toBe(stopped.id);
+	expect(earlier[1].brief?.topic).toBe("fossils");
+});
+
 test("typed plans retain the timed brief for duration and gap checks", async () => {
 	const service: ChatService = {
 		...unconfiguredService,
