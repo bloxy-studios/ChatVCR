@@ -115,6 +115,8 @@ test("aspect ratios at the start of a shot direction stay in the action", () => 
 		"9:16 portrait framing",
 		"4:5 – begin wide",
 		"1:1 square crop",
+		"— 00:10: pan left",
+		"- 00:10 pan down",
 	]) {
 		const edited = original.replace("Boot lands.", action);
 		const parsed = readStoryboard(edited, shots);

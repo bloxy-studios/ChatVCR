@@ -166,6 +166,17 @@ test("a new package and its prompts follow the requested topic with an unrelated
 	]);
 	expect(conversion.outputs?.[0].content).toContain("Boot lands");
 });
+test("a theme label introduces the explicit new subject", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const text of [
+		"Generate video prompts about this theme: rebuilding after a flood",
+		"Write video prompts about the same topic — rebuilding after a flood",
+	]) {
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.brief?.topic).toBe("rebuilding after a flood");
+		expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	}
+});
 test("a documentary subject takes priority over an unrelated storyboard", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [
@@ -185,6 +196,9 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Make video prompts from the attached storyboard",
 		"Make video prompts with the attached storyboard",
 		"Convert this storyboard to video prompts",
+		"Convert my ‘What If?’ storyboard into video prompts",
+		'Turn "The Script! Part 2" into video prompts',
+		"Turn my 'What if?' storyboard into video prompts",
 		"Storyboard to video prompts",
 		"Convert the selected shot list to video prompts",
 		"Using my selected storyboard, write video prompts",
@@ -225,6 +239,8 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		"Make video prompts together with the shot list",
 		"Create a storyboard and turn it into video prompts",
 		"Create a storyboard. Turn it into video prompts.",
+		"A storyboard, please. Turn it into video prompts.",
+		"Storyboard first, then turn it into video prompts.",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((output) => output.kind)).toEqual([
@@ -236,6 +252,16 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		const prompts = result.outputs?.[1].content;
 		expect(prompts).not.toContain("Boot lands");
 		for (const shot of shots ?? []) expect(prompts).toContain(shot.action);
+	}
+});
+test("an imperative after a source list starts another Work instruction", () => {
+	for (const text of [
+		"Write a script from my notes and storyboard it",
+		"Write a script from notes and storyboard the opening",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Script", "Storyboard"]);
 	}
 });
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {

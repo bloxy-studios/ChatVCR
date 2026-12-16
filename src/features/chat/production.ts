@@ -352,18 +352,31 @@ const creation =
 // Separate the target of an explicit conversion from its source. A preceding
 // description of the input isn't an output request ("I edited the board.").
 function outputRequest(text: string) {
+	// Title punctuation doesn't split a command. Keep offsets so that topics
+	// and requested formats outside the source retain their original spelling.
+	const syntax = text.replace(
+		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
+		(title) => " ".repeat(title.length),
+	);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
-			text,
+			syntax,
 		);
 	if (!conversion) return text;
 	const target = text.slice(conversion.index + conversion[0].length);
 	if (!formats.some(([, , pattern]) => pattern.test(target))) return text;
 	const earlier = text.slice(0, conversion.index);
-	return creation.test(earlier) ? earlier + target : target;
+	const nounRequest =
+		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b/i;
+	return creation.test(earlier) || nounRequest.test(earlier)
+		? earlier + target
+		: target;
 }
 
 function sourceConjunction(join: string, index: number, input: string): string {
+	const next = input.slice(index + join.length);
+	if (/^\s+storyboard\s+(?:it|this|that|the|my|our|a|an)\b/i.test(next))
+		return join;
 	const clause =
 		input
 			.slice(0, index)
@@ -396,10 +409,14 @@ function workIntent(text: string) {
 			/\b(?:about|(?:(?:video|short|prompt|script|storyboard|package|film|reel)s?|documentar(?:y|ies))\s+on)\s+([^.!?\n]+)/i,
 		)?.[1]
 		.trim();
-	const refersBack =
-		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b|^(?:it|this|that)$/i;
-	const requestedTopic =
-		subject && !refersBack.test(subject) ? subject : undefined;
+	const reference =
+		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b/i;
+	const label = subject?.match(reference);
+	const requestedTopic = label
+		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
+		: subject && !/^(?:it|this|that)$/i.test(subject)
+			? subject
+			: undefined;
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =
 		!requestedTopic &&

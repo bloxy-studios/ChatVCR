@@ -59,7 +59,7 @@ const header =
 // Split before validating: a damaged range may lack either a full timestamp
 // or its ID. A ratio followed by prose ("16:9 close-up") is an action.
 const timedRow =
-	/^(?=[ \t]*(?:\d+:\d+[ \t]+\d+:\d+|\d+:\d+[ \t]*·[ \t]*[\w-]+[ \t]*\r?$|(?:[\d:]+[ \t]*)?[-–—][ \t]*\d+:\d+|[\d:]+[ \t]*(?:[-–—]|to)[ \t]*[\d:]*(?:[ \t]*·|[ \t]*\r?$)))/m;
+	/^(?=[ \t]*(?:\d+:\d+[ \t]+\d+:\d+|\d+:\d+[ \t]*·[ \t]*[\w-]+[ \t]*\r?$|[-–—][ \t]*\d+:\d+[ \t]*(?:·|\r?$)|[\d:]+[ \t]*(?:[-–—]|to)[ \t]*(?:\d+:\d+|[\d:]*[ \t]*(?:·|\r?$))))/m;
 
 // Before the editor opens, restore the missing action/framing separator in
 // older drafts. Never guess at field boundaries while a user is editing.
