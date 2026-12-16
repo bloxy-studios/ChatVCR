@@ -114,6 +114,7 @@ export function Sidebar(props: Props) {
 	const [menu, setMenu] = useState<Popup>();
 	const [dialog, setDialog] = useState<"search" | "new" | Popup>();
 	const [query, setQuery] = useState("");
+	const searchTerm = query.trim().toLowerCase();
 	const [project, setProject] = useState("");
 	const close = () => setMenu(undefined);
 	const open = (next: Popup) =>
@@ -469,9 +470,9 @@ export function Sidebar(props: Props) {
 						{data.chats
 							.filter(
 								(c) =>
-									(c.placement !== "archived" || query.trim() !== "") &&
+									(c.placement !== "archived" || searchTerm !== "") &&
 									(!project || c.project === project) &&
-									c.title.toLowerCase().includes(query.toLowerCase()),
+									c.title.toLowerCase().includes(searchTerm),
 							)
 							.map((c) => (
 								<div className="bar" key={c.id}>

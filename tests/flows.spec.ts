@@ -108,7 +108,7 @@ test("archived chats are searchable and recoverable after reload", async ({
 	await recent(page).click();
 	await expect(row(page)).toHaveCount(0);
 	await button(page, "Search").click();
-	await page.getByPlaceholder("Search chats").fill("shorts studio");
+	await page.getByPlaceholder("Search chats").fill(" Plan Shorts Studio App ");
 	await expect(page.getByText("Archived", { exact: true })).toBeVisible();
 	await page.screenshot({ path: "test-results/archive-search.png" });
 	await page.getByText("Plan Shorts Studio App").click();
