@@ -356,7 +356,7 @@ function outputRequest(text: string) {
 	// and requested formats outside the source retain their original spelling.
 	const syntax = text.replace(
 		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
-		(title) => " ".repeat(title.length),
+		(title) => "_".repeat(title.length),
 	);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
