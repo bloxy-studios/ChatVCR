@@ -656,6 +656,9 @@ test("a script that lists a cold open alongside other beats includes the full se
 		"Draft narration for the cold-open followed by the reveal.",
 		"Write a script for a cold open and an ending on a cliffhanger.",
 		"Draft a script for a cold open, ending, and payoff.",
+		"Write a script for a cold open, ending on a close-up, and a payoff.",
+		"Write a script for a cold open, ending on a wide shot, then a final scene.",
+		"Write a script for a cold open, ending on a close-up and a payoff.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.outputs?.map((o) => o.name)).toEqual(["Script"]);

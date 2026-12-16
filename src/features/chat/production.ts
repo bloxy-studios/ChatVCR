@@ -554,16 +554,15 @@ function onlyColdOpen(intent: string): boolean {
 	)
 		return false;
 	const after = output.slice(opening.index + opening[0].length);
-	const nextItem = /^(?:, *| (?:and|plus|then|followed by) )(.+)/i.exec(
-		after.replace(endingDirection, ""),
-	)?.[1];
-	if (
-		nextItem &&
-		/^(?:(?:a|an|the|one|two|three|\d+) (?:[\w-]+ ){0,2})?(?:scenes?|beats?|setup|discovery|reveal|payoff|ending|outro|loop)\b/i.test(
-			nextItem,
-		)
-	)
-		return false;
+	// A direction can sit between beats. Inspect each list item independently
+	// so a comma before "and" or an intervening camera cue cannot hide a beat.
+	const items = after.split(/, *| (?:and|plus|then|followed by) /i).slice(1);
+	const beat =
+		/^(?:(?:a|an|the|one|two|three|\d+) (?:[\w-]+ ){0,2})?(?:scenes?|beats?|setup|discovery|reveal|payoff|ending|outro|loop)\b/i;
+	for (const item of items) {
+		const label = item.replace(/^(?:and|plus|then|followed by) /i, "");
+		if (!/^ending \S/i.test(label) && beat.test(label)) return false;
+	}
 	const rest = output.slice(0, opening.index) + after;
 	return !formats.some(([, , pattern]) => pattern.test(rest));
 }
