@@ -195,6 +195,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Using my notes along with the saved storyboard, generate video prompts",
 		"Using the notes and the saved shot list, write video prompts",
 		"I just finished the shot list. Convert it to video prompts",
+		"Generate video prompts from the attached storyboard for a documentary on the same topic",
+		"Generate video prompts about this subject",
 	]) {
 		const result = answer({ ...base, ...selection, mode: "work", text });
 		expect(result.outputs?.map((item) => item.kind)).toEqual(["Video prompts"]);

@@ -391,9 +391,15 @@ function workIntent(text: string) {
 					["Script", "Voice", "Storyboard"].includes(kind),
 				);
 	// "On" introduces a subject after a media format, but also occurs in camera directions.
-	const requestedTopic = intent.match(
-		/\b(?:about|(?:(?:video|short|prompt|script|storyboard|package|film|reel)s?|documentar(?:y|ies))\s+on)\s+([^.!?\n]+)/i,
-	)?.[1];
+	const subject = intent
+		.match(
+			/\b(?:about|(?:(?:video|short|prompt|script|storyboard|package|film|reel)s?|documentar(?:y|ies))\s+on)\s+([^.!?\n]+)/i,
+		)?.[1]
+		.trim();
+	const refersBack =
+		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b|^(?:it|this|that)$/i;
+	const requestedTopic =
+		subject && !refersBack.test(subject) ? subject : undefined;
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =
 		!requestedTopic &&
