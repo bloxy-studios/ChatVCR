@@ -9,6 +9,7 @@ import type {
 	Citation,
 	Output,
 	Brief,
+	Shot,
 } from "./model";
 
 export interface Send {
@@ -31,6 +32,7 @@ export interface SaveAsset {
 	title: string;
 	content: string;
 	assetKind: AssetKind;
+	shots?: Shot[];
 	chatId?: string;
 	outputId?: string;
 	parentId?: string;

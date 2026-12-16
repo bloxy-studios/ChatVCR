@@ -149,6 +149,61 @@ test("Work uses the selected Library storyboard to produce video prompts", async
 	await expect(prompts).toHaveValue(/Return to the first footprint\./);
 	await capture(page, "storyboard-prompts");
 });
+test("a saved storyboard edit drives the shot table and the next video prompts after reload", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await input(page).fill(
+		"Make a horizontal 45-second storyboard about the ocean",
+	);
+	await input(page).press("Enter");
+	await page.locator(".answer .attachment").click();
+	const editor = page.getByLabel("Edit draft");
+	const original = await editor.inputValue();
+	const replacement = "A red crab crosses the frame.";
+	await editor.fill(original.replace("00:03", "00:04"));
+	await expect(page.locator(".editor [role=alert]")).toContainText(
+		"contiguous",
+	);
+	await expect(button(page, "Save to Library")).toBeDisabled();
+	await editor.fill(
+		original
+			.replace(
+				"A boot lifts from wet sand, leaving a spark of blue.",
+				replacement,
+			)
+			.replace("Tilt up", "Dolly left"),
+	);
+	await expect(page.locator(".editor tbody tr").first()).toContainText(
+		replacement,
+	);
+	await page.getByLabel("Draft title").fill("Crab revision");
+	await button(page, "Save to Library").click();
+	await expect(page.getByRole("status")).toContainText("Saved");
+	await page.reload();
+	await page.locator("nav").getByText("Library").click();
+	const revision = page
+		.locator(".library-row")
+		.filter({ hasText: "Crab revision" });
+	await revision.click();
+	await expect(page.getByRole("dialog")).toContainText(replacement);
+	await button(page, "Edit in workspace").click();
+	await expect(page.locator(".editor tbody tr").first()).toContainText(
+		replacement,
+	);
+	await button(page, "Close workspace").click();
+	await page.locator("nav").getByText("Library").click();
+	await revision.click();
+	await button(page, "Use in Work").click();
+	await input(page).fill("Convert this storyboard into video prompts");
+	await input(page).press("Enter");
+	await page.locator(".answer .attachment").click();
+	await expect(editor).toHaveValue(/A red crab crosses the frame/);
+	await expect(editor).toHaveValue(/S1 · 16:9/);
+	await expect(editor).toHaveValue(/00:00 – 00:03 · 3 seconds · Dolly left/);
+	await expect(editor).not.toHaveValue(/A boot lifts/);
+	await capture(page, "edited-shot-prompts");
+});
 test("carry evidence to Work, edit the voice and reopen its source after reload", async ({
 	page,
 }) => {

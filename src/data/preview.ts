@@ -1,6 +1,7 @@
 import fixture from "../../fixtures/demo.json";
 import type { Asset, Channel, Chat, Message, Workspace, Source } from "./model";
 import { available, chatFilters, sectionError } from "./model";
+import { validShots } from "./storyboard";
 import type {
 	Change,
 	ChannelChange,
@@ -142,6 +143,7 @@ function saveAsset(data: Workspace, action: SaveAsset): Asset {
 		!title ||
 		!content.trim() ||
 		kind === "Transcript" ||
+		(action.shots && (kind !== "Storyboard" || !validShots(action.shots))) ||
 		data.assets.some((a) => a.id === id)
 	)
 		throw Error("Invalid asset");
@@ -156,7 +158,16 @@ function saveAsset(data: Workspace, action: SaveAsset): Asset {
 				(v, a) => ((a.rootId ?? a.id) === rootId ? Math.max(v, a.version) : v),
 				0,
 			) + 1;
-		return { ...parent, id, title, rootId, parentId, version, content };
+		return {
+			...parent,
+			id,
+			title,
+			rootId,
+			parentId,
+			version,
+			content,
+			shots: action.shots ?? parent.shots,
+		};
 	}
 	const chat = data.chats.find((c) => c.id === chatId);
 	const output = chat?.outputs.find(
@@ -173,7 +184,7 @@ function saveAsset(data: Workspace, action: SaveAsset): Asset {
 		source: chat?.title ?? "Local draft",
 		chatId,
 		outputId,
-		shots: output?.shots ?? source?.shots,
+		shots: action.shots ?? output?.shots ?? source?.shots,
 		brief: output?.brief ?? source?.brief,
 		references: output?.references ?? source?.references,
 	};

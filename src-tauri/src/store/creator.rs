@@ -66,6 +66,41 @@ pub struct SaveAsset {
     chat_id: Option<String>,
     output_id: Option<String>,
     parent_id: Option<String>,
+    shots: Option<Value>,
+}
+
+pub(super) fn valid_shots(kind: &str, shots: &Value) -> bool {
+    let Some(rows) = shots.as_array() else {
+        return false;
+    };
+    if kind != "Storyboard"
+        || rows.is_empty()
+        || rows.len() > 600
+        || shots.to_string().len() > 64_000
+    {
+        return false;
+    }
+    let mut ids = std::collections::HashSet::new();
+    let mut start = 0;
+    for row in rows {
+        let (Some(id), Some(end)) = (row["id"].as_str(), row["end"].as_u64()) else {
+            return false;
+        };
+        if !valid_id(id)
+            || !ids.insert(id)
+            || row["start"].as_u64() != Some(start)
+            || end <= start
+            || end > 600
+            || row["action"].as_str().is_none_or(|s| s.trim().is_empty())
+            || ["framing", "motion", "sound", "transition"]
+                .iter()
+                .any(|key| row.get(key).is_some_and(|s| !s.is_string()))
+        {
+            return false;
+        }
+        start = end;
+    }
+    true
 }
 fn now() -> Result<u64> {
     Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())
@@ -198,6 +233,7 @@ impl Workspace {
             chat_id,
             output_id,
             parent_id,
+            shots,
         } = request;
         if !valid_id(&id)
             || self.channels.iter().any(|c| c.id == id)
@@ -273,6 +309,12 @@ impl Workspace {
             }
         } else if output_id.is_some() {
             return Err("Missing origin".into());
+        }
+        if let Some(shots) = shots {
+            if !valid_shots(&asset_kind, &shots) {
+                return Err("Invalid storyboard".into());
+            }
+            details.insert("shots".into(), shots);
         }
         let asset = Asset {
             id,

@@ -1,13 +1,13 @@
 import type { Asset, AssetKind, Brief, Output, Shot } from "../../data/model";
+import {
+	editableStoryboard,
+	interval,
+	readStoryboard,
+	storyboardText,
+} from "../../data/storyboard";
 import type { Reply, Request } from "./assistant";
 
-export function clock(seconds: number): string {
-	const pad = (value: number) => String(value).padStart(2, "0");
-	return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
-}
-export function interval(shot: Shot): string {
-	return `${clock(shot.start)} – ${clock(shot.end)}`;
-}
+export { clock, interval } from "../../data/storyboard";
 const formats: [AssetKind, string, RegExp][] = [
 	["Script", "Script", /\bscript\b|narration/i],
 	["Character", "Character sheet", /character|model sheet/i],
@@ -56,7 +56,7 @@ function briefFor(
 			brief?.audience ??
 			"Curious viewers",
 		duration: Math.max(
-			5,
+			board?.shots?.length ?? 5,
 			Math.min(600, requested ?? savedDuration ?? brief?.duration ?? 45),
 		),
 		aspect:
@@ -295,14 +295,7 @@ function write(
 				.filter(Boolean)
 				.join("\n");
 		case "Storyboard":
-			return shots
-				.map((s) => {
-					const cues = [s.framing, s.motion, s.sound, s.transition].filter(
-						Boolean,
-					);
-					return `${interval(s)} · ${s.id}\n${s.action} ${cues.join(" · ")}`.trim();
-				})
-				.join("\n\n");
+			return storyboardText(shots);
 		case "Image prompts":
 		case "Video prompts":
 			return shots
@@ -364,11 +357,22 @@ export function compose(request: Request): Reply {
 		kinds.some(
 			([kind]) => kind === "Image prompts" || kind === "Video prompts",
 		);
-	const board = convertShots
-		? request.sources.find(
-				(source) => source.kind === "Storyboard" && source.shots?.length,
-			)
+	// Use the last attachment when the original and its edit are both selected.
+	const source = convertShots
+		? request.sources.filter((source) => source.kind === "Storyboard").pop()
 		: undefined;
+	const saved =
+		source &&
+		readStoryboard(
+			editableStoryboard(source.content, source.shots),
+			source.shots,
+		);
+	if (saved?.error) return { text: saved.error };
+	if (source && !saved?.shots?.length)
+		return {
+			text: "Add timed shots to this storyboard in the workspace before generating prompts.",
+		};
+	const board = source && { ...source, shots: saved?.shots };
 	const brief = briefFor(request, requestedTopic, board);
 	const ocean = oceanTopic.test(brief.topic);
 	const shots = sequence(brief, ocean, board?.shots);

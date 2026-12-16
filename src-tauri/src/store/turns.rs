@@ -115,7 +115,7 @@ impl Turn {
                 || output
                     .details
                     .get("shots")
-                    .is_some_and(|s| !s.is_array() || s.to_string().len() > 64000)
+                    .is_some_and(|s| !creator::valid_shots(&output.kind, s))
             {
                 return Err("Invalid output".into());
             }

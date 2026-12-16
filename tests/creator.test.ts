@@ -6,6 +6,7 @@ import {
 	type Preview,
 } from "../src/data/preview";
 import { available, visibleChats } from "../src/data/model";
+import { editableStoryboard, readStoryboard } from "../src/data/storyboard";
 const initial: Preview = { data: demo, threads: {} };
 test("v1 preview preserves old chats and never seeds the normal workspace", () => {
 	const legacy = {
@@ -86,6 +87,43 @@ test("saving a storyboard preview preserves its five structured shots", () => {
 	});
 	expect(saved.data.assets[0].shots).toHaveLength(5);
 	expect(saved.data.assets[0].shots).toEqual(demo.assets[3].shots);
+});
+test("synopsis boards expose editable timed directions and reject malformed cuts", () => {
+	const { content, shots } = demo.assets[3];
+	const editable = editableStoryboard(content, shots);
+	expect(editable).toStartWith(content);
+	expect(readStoryboard(content, shots).error).toContain("timed");
+	expect(readStoryboard(editable, shots).shots).toEqual(shots);
+	const edited = editable.replace("Boot lands.", "A gull lands.");
+	expect(readStoryboard(edited, shots).shots?.[0].action).toStartWith(
+		"A gull lands.",
+	);
+	expect(readStoryboard(edited.replace("S1", "S2"), shots).error).toBeDefined();
+	expect(
+		readStoryboard(edited.replace("00:03", "00:99"), shots).error,
+	).toBeDefined();
+});
+test("a storyboard revision stores its own shot timings and leaves its parent intact", () => {
+	const parent = demo.assets[3];
+	const shots = [
+		{ id: "S1", start: 0, end: 4, action: "Light a candle" },
+		{ id: "S2", start: 4, end: 12, action: "Blow it out", sound: "Wind" },
+	];
+	const edit = {
+		kind: "saveAsset",
+		id: "short-board",
+		title: "Candlelight",
+		content: "Revised directions",
+		assetKind: "Storyboard",
+		parentId: parent.id,
+		shots,
+	} as const;
+	const revised = reducePreview(initial, edit);
+	expect(revised.data.assets[0].shots).toEqual(shots);
+	expect(revised.data.assets[4].shots).toHaveLength(5);
+	expect(() =>
+		reducePreview(initial, { ...edit, shots: [shots[1]] }),
+	).toThrow();
 });
 test("stored turn retains its versions, exact moment and output links", () => {
 	const references = [{ id: "asset-5", version: 1 }];

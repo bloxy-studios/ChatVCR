@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useResources } from "../library/Creator";
-import { interval } from "../chat/production";
+import { interval, readStoryboard } from "../../data/storyboard";
 import { answer, resolveSelection } from "../chat/assistant";
 import type { DocumentDraft } from "./document";
 import { Icon } from "../../ui/Icon";
@@ -12,10 +12,12 @@ interface EditorProps {
 export function Editor({ doc, change }: EditorProps) {
 	const { save, temporary } = useResources();
 	const [busy, setBusy] = useState(false);
+	const { shots, error } =
+		doc.kind === "Storyboard" ? readStoryboard(doc.content, doc.shots) : {};
 	async function persist() {
 		setBusy(true);
-		const id = await save(doc);
-		if (id) change({ ...doc, parentId: id });
+		const id = await save({ ...doc, shots });
+		if (id) change({ ...doc, shots, parentId: id });
 		setBusy(false);
 	}
 	return (
@@ -31,7 +33,9 @@ export function Editor({ doc, change }: EditorProps) {
 						className="primary"
 						type="button"
 						onClick={() => void persist()}
-						disabled={!doc.title.trim() || !doc.content.trim() || busy}
+						disabled={
+							!doc.title.trim() || !doc.content.trim() || !!error || busy
+						}
 					>
 						<Icon name="Layers2" />
 						Save to Library
@@ -45,7 +49,8 @@ export function Editor({ doc, change }: EditorProps) {
 				disabled={busy}
 				onChange={(e) => change({ ...doc, title: e.target.value })}
 			/>
-			{doc.shots?.length ? (
+			{error && <p role="alert">{error}</p>}
+			{shots?.length ? (
 				<table>
 					<thead>
 						<tr>
@@ -54,7 +59,7 @@ export function Editor({ doc, change }: EditorProps) {
 						</tr>
 					</thead>
 					<tbody>
-						{doc.shots.map((shot) => (
+						{shots.map((shot) => (
 							<tr key={shot.id}>
 								<td>{interval(shot)}</td>
 								<td>{shot.action}</td>

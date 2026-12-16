@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import { demo } from "../src/data/preview";
+import { interval } from "../src/features/chat/production";
 import {
 	answer,
 	resolveSelection,
@@ -259,6 +260,46 @@ test("storyboard conversion uses the saved brief before the current chat's defau
 	});
 	expect(vertical.outputs?.[0].content).toContain("S1 · 9:16");
 	expect(vertical.brief?.character).toBe(horizontal.character);
+});
+test("older saved storyboard text takes precedence over stale shot directions", () => {
+	const original = demo.assets[3];
+	const content = original.shots
+		?.map(
+			(shot) =>
+				`${interval(shot)} · ${shot.id}\n${shot.action} Wide · Pan left · Chime · Fade`,
+		)
+		.join("\n\n")
+		.replace("Boot lands. Sand flashes blue.", "A crab appears.");
+	const result = answer({
+		...base,
+		mode: "work",
+		text: "Make video prompts for this storyboard",
+		sources: [{ ...original, content: content ?? "" }],
+	});
+	expect(result.outputs?.[0].content).toContain("A crab appears.");
+	expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	expect(original.shots?.[0].action).toContain("Boot lands");
+});
+test("attaching a shorter revision after the original selects its exact cuts", () => {
+	const original = demo.assets[3];
+	const revision = {
+		...original,
+		id: "shorter",
+		version: 2,
+		parentId: original.id,
+		content: "00:00 – 00:03 · S1\nExit left. · Wide · Pan · Bells · Fade out",
+	};
+	const result = answer({
+		...base,
+		mode: "work",
+		text: "Convert this storyboard into video prompts",
+		sources: [original, revision],
+	});
+	expect(result.brief?.duration).toBe(3);
+	const content = result.outputs?.[0].content;
+	expect(content).toContain("Exit left.");
+	expect(content).toContain("00:00 – 00:03 · 3 seconds · Pan");
+	expect(content).not.toContain("S2");
 });
 test("an explicit new duration retimes saved shots without rewriting their actions", () => {
 	const selected = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);

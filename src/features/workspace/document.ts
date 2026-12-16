@@ -6,6 +6,7 @@ import type {
 	Shot,
 	Workspace,
 } from "../../data/model";
+import { editableStoryboard } from "../../data/storyboard";
 
 export interface DocumentDraft {
 	key: string;
@@ -26,7 +27,7 @@ export function fromAsset(asset: Asset): DocumentDraft {
 		kind: asset.kind,
 		chatId: asset.chatId,
 		parentId: asset.id,
-		content: asset.content,
+		content: editableStoryboard(asset.content, asset.shots),
 		shots: asset.shots,
 	};
 }
@@ -37,14 +38,17 @@ export function fromOutput(
 ): DocumentDraft {
 	const asset = data.assets.find((a) => a.id === output.assetId);
 	const content = output.content ?? asset?.content;
+	const shots = output.shots ?? asset?.shots;
 	return {
 		key: `${chat.id}/${output.id}`,
 		title: output.name,
 		kind: output.kind ?? asset?.kind ?? "Script",
 		chatId: chat.id,
 		outputId: output.id,
-		content: content ?? "This preview has no local file content.",
-		shots: output.shots ?? asset?.shots,
+		content: content
+			? editableStoryboard(content, shots)
+			: "This preview has no local file content.",
+		shots,
 		preview: output.demoPreviewOnly || !content,
 		temporary: chat.id === "temporary" || !content,
 	};

@@ -96,6 +96,7 @@ export function useCreator(
 				id,
 				title: doc.title,
 				content: doc.content,
+				shots: doc.shots,
 				assetKind: doc.kind,
 				chatId: doc.chatId,
 				outputId: doc.outputId,

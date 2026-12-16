@@ -123,6 +123,21 @@ fn saved_storyboard_keeps_structured_shots_and_origin() {
     assert_eq!(asset["chatId"], "chat-1");
     assert_eq!(asset["outputId"], "output-4");
     assert_eq!(asset["shots"].as_array().map(Vec::len), Some(5));
+
+    let mut revised = asset["shots"].clone();
+    revised[0]["action"] = json!("A red crab crosses the frame.");
+    let mut edit = json!({
+        "kind":"saveAsset","id":"crab-board","title":"Crab revision",
+        "content":"Revised shot list","assetKind":"Storyboard",
+        "parentId":"edited-board","shots":revised
+    });
+    change(&mut db, edit.clone()).unwrap();
+    let reopened = serde_json::to_value(load(&db).unwrap()).unwrap();
+    assert_eq!(reopened["assets"][0]["shots"], revised);
+    assert_eq!(reopened["assets"][1]["shots"], asset["shots"]);
+    edit["id"] = json!("gap");
+    edit["shots"][1]["start"] = json!(4);
+    assert!(change(&mut db, edit).is_err());
 }
 
 #[test]
