@@ -10,6 +10,10 @@ import {
 	type Workspace,
 } from "../../data/model";
 import { clock, compose } from "./production";
+import { replay } from "./demoReplies";
+import type { ProviderRequest, Replay } from "./generation";
+import type { ProviderPart, RunIds } from "../../data/reply/stream";
+import type { ReplyFile } from "../../data/reply/resources";
 
 export function resolveSelection(data: Workspace, selection: Reference[]) {
 	const sources: Asset[] = [];
@@ -85,6 +89,18 @@ export interface Reply {
 	brief?: Brief;
 }
 export interface ChatService {
+	replay?: (
+		request: ProviderRequest,
+		ids: RunIds,
+		signal: AbortSignal,
+		delay?: number,
+	) => Replay | undefined;
+	delay?: number;
+	stream?: (
+		request: ProviderRequest,
+		signal: AbortSignal,
+		register: (files: ReplyFile[]) => void,
+	) => AsyncIterable<ProviderPart>;
 	reply: (request: Request, signal: AbortSignal) => Promise<Reply>;
 }
 function analyze(request: Request): Reply {
@@ -179,6 +195,7 @@ export function answer(request: Request): Reply {
 	return { ...response, text: [response.text, ...request.gaps].join("\n\n") };
 }
 export const demoService: ChatService = {
+	replay,
 	async reply(request, signal) {
 		await new Promise<void>((resolve, reject) => {
 			const timer = setTimeout(resolve, 650);

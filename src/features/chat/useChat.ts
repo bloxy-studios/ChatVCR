@@ -14,9 +14,11 @@ import {
 	demoService,
 	unconfiguredService,
 	resolveSelection,
-	type Request,
 } from "./assistant";
 import { previousStoryboard } from "./production";
+import { generate, requestContext, type ProviderRequest } from "./generation";
+import { fixtureReferences } from "./demoReplies";
+import { useAttempts } from "./useAttempts";
 
 export const temporaryId = "temporary";
 export type Store = ReturnType<typeof useWorkspace> & {
@@ -101,6 +103,8 @@ export function useChat(store: Store) {
 	const id = temporary ? temporaryId : active;
 	const saved = temporary ? undefined : data.chats.find((c) => c.id === id);
 	const history = useMessages(store, saved);
+	const attempts = useAttempts(store, id, history.messages, history.retry);
+	const messages = attempts.messages ?? [];
 	// Earlier demo profiles only stored the selection on individual turns.
 	const references = saved?.references?.length
 		? saved.references
@@ -154,6 +158,10 @@ export function useChat(store: Store) {
 	useEffect(() => {
 		if (temporary) return;
 		controllers.current[temporaryId]?.abort();
+		const regular = { ...controllers.current };
+		delete regular[temporaryId];
+		controllers.current = regular;
+		setPending(regular);
 		setDrafts((prev) => ({ ...prev, [temporaryId]: blank }));
 		setPrivateOutputs([]);
 		setPrivateBrief(undefined);
@@ -182,6 +190,11 @@ export function useChat(store: Store) {
 			...prev,
 			{
 				id: messageId,
+				editOf: action.editOf,
+				reply: action.reply,
+				channelId: action.channelId,
+				project: action.project,
+				brief,
 				role,
 				mode,
 				text,
@@ -194,108 +207,205 @@ export function useChat(store: Store) {
 		if (brief) setPrivateBrief(brief);
 		return true;
 	}
-	async function respond(request: Request) {
-		const { threadId: target, references, mode, channelId, project } = request;
+	function canStart(target: string) {
+		if (sending.current || controllers.current[target]) return false;
+		if (Object.keys(controllers.current).length < 4) return true;
+		notify({ text: "Wait for a reply to finish or stop another run." });
+		return false;
+	}
+	async function respond(
+		request: ProviderRequest,
+		promptId: string,
+		revision: number,
+	) {
+		const target = request.threadId;
 		if (controllers.current[target]) return;
 		const controller = new AbortController();
+		const ownsRun = () =>
+			controllers.current[target] === controller &&
+			(target !== temporaryId || current.current.temporary);
 		mark(target, controller);
+		let latestId: string | undefined;
 		try {
-			const reply = await service.reply(request, controller.signal);
-			if (controller.signal.aborted) return;
+			const result = await generate({
+				data,
+				request,
+				promptId,
+				revision,
+				service,
+				signal: controller.signal,
+				update: (message) => {
+					if (!ownsRun()) return;
+					if (!latestId) attempts.select(promptId, message.id);
+					latestId = message.id;
+					attempts.show(message, target);
+				},
+			});
+			if (!ownsRun()) return;
+			const { id: messageId, outputs, ...rest } = result;
 			const action: Send = {
-				kind: "send",
-				role: "assistant",
+				...rest,
+				outputs,
 				id: target,
-				messageId: crypto.randomUUID(),
-				mode,
-				references,
-				channelId,
-				project,
-				...reply,
+				messageId,
+				kind: "send",
 			};
-			if (!(await save(action))) {
-				notify({
-					text: "Reply could not be saved.",
-					action: "Retry",
-					run: () => void save(action),
-				});
+			async function commit() {
+				if (await save(action)) {
+					await attempts.flush(action);
+					if (ownsRun())
+						attempts.show(
+							{ ...rest, id: messageId, outputIds: outputs?.map((o) => o.id) },
+							target,
+						);
+				} else if (target !== temporaryId) {
+					notify({
+						text: "Reply could not be saved.",
+						action: "Retry save",
+						run: () => void commit(),
+					});
+					attempts.show({ ...rest, id: messageId }, target);
+				}
 			}
+			await commit();
 		} catch {
-			if (!controller.signal.aborted)
+			if (ownsRun()) {
+				attempts.clear(target, latestId);
 				notify({
 					text: "Reply failed.",
 					action: "Retry",
-					run: () => void respond(request),
+					run: () => void respond(request, promptId, revision),
 				});
+			}
 		} finally {
 			if (controllers.current[target] === controller) mark(target);
 		}
 	}
-	async function send() {
-		const text = draft.text.trim();
-		if (!text || sending.current || controllers.current[id]) return;
+	function prepare(
+		message: Pick<Message, "mode" | "text" | "project">,
+		prior: Message[],
+		selection: ReturnType<typeof resolveSelection>,
+		threadId: string,
+		brief?: Brief,
+	): ProviderRequest {
+		const mode = message.mode ?? "work";
+		return requestContext(
+			{
+				threadId,
+				mode,
+				text: message.text ?? "",
+				project: message.project,
+				brief,
+				previousStoryboard:
+					mode === "work" &&
+					selection.sources.some((s) => s.kind === "Storyboard")
+						? previousStoryboard(prior, data.assets)
+						: undefined,
+				...selection,
+			},
+			prior,
+		);
+	}
+	function retryAnswer(message: Message) {
+		if (!canStart(id) || !message.reply) return;
+		const index = messages.findIndex(
+			(m) => m.role === "user" && m.id === message.reply?.promptId,
+		);
+		if (index < 0) return;
+		const prompt = messages[index];
+		const selection = resolveSelection(data, prompt.references ?? []);
+		const prior = messages.slice(0, index);
+		const brief = prior
+			.slice()
+			.reverse()
+			.find((m) => m.brief)?.brief;
+		const request = prepare(prompt, prior, selection, id, brief);
+		void respond(request, prompt.id, attempts.versions(message).length + 1);
+	}
+	async function submit(source: Draft, original?: Message): Promise<boolean> {
+		const text = source.text.trim();
+		if (!text || !canStart(id)) return false;
 		sending.current = true;
 		const target = id || crypto.randomUUID();
-		const selection = resolveSelection(data, draft.references);
-		const { mode, project } = draft;
+		const chosen = fixtureReferences(data, text, source.references);
+		const selection = resolveSelection(data, chosen);
 		const { references, channelId } = selection;
+		const prompt: Send = {
+			kind: "send",
+			role: "user",
+			id: target,
+			messageId: crypto.randomUUID(),
+			text,
+			mode: source.mode,
+			project: source.project,
+			references,
+			channelId,
+			editOf: original?.id,
+		};
 		try {
-			const ok = await save({
-				kind: "send",
-				role: "user",
-				id: target,
-				messageId: crypto.randomUUID(),
-				text,
-				mode,
-				project,
-				references,
-				channelId,
-			});
-			if (!ok) return;
-			setDrafts((prev) => {
-				const next = prev[id] ?? draft;
-				const unchanged = next.references === draft.references;
-				const updated = {
-					...next,
-					text: next.text === draft.text ? "" : next.text,
-					references: unchanged ? references : next.references,
-				};
-				if (!id)
-					return {
-						...prev,
-						"": next === draft ? blank : next,
-						[target]: { ...draft, text: "", references },
-					};
-				return { ...prev, [target]: updated };
-			});
+			if (!(await save(prompt))) return false;
+			if (!original) clearSentDraft(target, references);
 			if (!id) {
 				expand("recents", true);
 				if (!current.current.active && !current.current.temporary) go(target);
 			}
+			const prior = original
+				? messages.slice(0, messages.indexOf(original))
+				: messages;
+			const brief = original
+				? prior
+						.slice()
+						.reverse()
+						.find((m) => m.brief)?.brief
+				: chat?.brief;
 			if (target !== temporaryId || current.current.temporary)
-				void respond({
-					threadId: target,
-					mode,
-					text,
-					project,
-					brief: chat?.brief,
-					previousStoryboard:
-						mode === "work" &&
-						selection.sources.some((s) => s.kind === "Storyboard")
-							? previousStoryboard(history.messages ?? [], data.assets)
-							: undefined,
-					...selection,
-				});
+				void respond(
+					prepare(prompt, prior, selection, target, brief),
+					prompt.messageId,
+					1,
+				);
+			return true;
 		} finally {
 			sending.current = false;
 		}
+	}
+	function editQuestion(message: Message, text: string) {
+		if (message.role !== "user" || !messages.includes(message))
+			return Promise.resolve(false);
+		return submit(
+			{
+				text,
+				mode: message.mode ?? draft.mode,
+				project: message.project ?? chat?.project,
+				references: message.references ?? [],
+			},
+			message,
+		);
+	}
+	function clearSentDraft(target: string, references: Reference[]) {
+		setDrafts((prev) => {
+			const next = prev[id] ?? draft;
+			const updated = {
+				...next,
+				text: next.text === draft.text ? "" : next.text,
+				references:
+					next.references === draft.references ? references : next.references,
+			};
+			if (!id)
+				return {
+					...prev,
+					"": next === draft ? blank : next,
+					[target]: { ...draft, text: "", references },
+				};
+			return { ...prev, [target]: updated };
+		});
 	}
 	const composer = {
 		draft: draft.text,
 		edit: (text: string) => update({ text }),
 		work: draft.mode === "work",
 		toggle: () => update({ mode: draft.mode === "work" ? "chat" : "work" }),
-		send,
+		send: () => submit(draft),
 		pending: !!pending[id],
 		cancel: () => controllers.current[id]?.abort(),
 		project: data.projects.find((p) => p.id === draft.project)?.name,
@@ -304,5 +414,22 @@ export function useChat(store: Store) {
 		remove: (key: string) =>
 			update({ references: draft.references.filter((r) => r.id !== key) }),
 	};
-	return { composer, ...history, chat, thread, id, attach, newChat };
+	const replies = {
+		retryAnswer,
+		editQuestion,
+		change: attempts.change,
+		select: attempts.select,
+		versions: attempts.versions,
+	};
+	return {
+		composer,
+		...history,
+		messages: attempts.messages,
+		replies,
+		chat,
+		thread,
+		id,
+		attach,
+		newChat,
+	};
 }

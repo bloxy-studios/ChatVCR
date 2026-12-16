@@ -122,6 +122,8 @@ export function useCreator(
 		edit,
 		original,
 		openOutput,
+		openDocument: open,
+		replies: conversation.replies,
 		save,
 		mutate,
 		temporary,
