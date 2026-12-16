@@ -412,10 +412,18 @@ function workIntent(text: string) {
 	const reference =
 		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b/i;
 	const label = subject?.match(reference);
-	const requestedTopic = label
+	const explicit = label
 		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
-		: subject && !/^(?:it|this|that)$/i.test(subject)
-			? subject
+		: subject;
+	// A topic reference can introduce either the actual subject or a
+	// follow-up instruction about how to film the same sequence.
+	const instruction =
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\b/i;
+	const requestedTopic =
+		explicit &&
+		!/^(?:it|this|that)$/i.test(explicit) &&
+		!(label && instruction.test(explicit))
+			? explicit
 			: undefined;
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =

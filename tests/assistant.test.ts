@@ -273,6 +273,8 @@ test("camera placement and focus instructions keep the selected storyboard's top
 		"Turn this storyboard into video prompts with the camera on a tripod",
 		"Make video prompts from the attached storyboard, focusing on the footprint",
 		"Write video prompts with the camera on a dolly",
+		"Make video prompts about the same topic — make the first shot a close-up",
+		"Make video prompts about this subject: keep the existing timing",
 	]) {
 		const result = answer({ ...request, text });
 		expect(result.brief?.topic).toBe("Why the ocean glows");
