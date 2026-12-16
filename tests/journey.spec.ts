@@ -162,6 +162,15 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 	const editor = page.getByLabel("Edit draft");
 	const original = await editor.inputValue();
 	const replacement = "A red crab crosses the frame.";
+	await editor.fill(
+		original.replace("A boot lifts", "16:9 close-up of a boot lifting"),
+	);
+	await expect(page.locator(".editor tbody tr")).toHaveCount(5);
+	await expect(page.locator(".editor tbody tr").first()).toContainText(
+		"16:9 close-up",
+	);
+	await expect(button(page, "Save to Library")).toBeEnabled();
+	await capture(page, "aspect-ratio-action");
 	await editor.fill(original.replace("00:37 – 00:45", "00:37 00:45"));
 	await expect(page.locator(".editor [role=alert]")).toContainText(
 		"time range",

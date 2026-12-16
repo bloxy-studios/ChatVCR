@@ -56,9 +56,10 @@ function direction(text: string, previous?: Shot) {
 
 const header =
 	/^[ \t]*(\d{1,2}):([0-5]\d)[ \t]*[-–][ \t]*(\d{1,2}):([0-5]\d)[ \t]*·[ \t]*([a-zA-Z0-9-]+)[ \t]*\r?\n/;
-// Split on a potential time row before validating its complete range. A broken
-// header must never become part of the preceding shot's direction.
-const timedRow = /^(?=[ \t]*(?:\d+:\d+|(?:\d+[ \t]*)?[-–][ \t]*\d+:\d+))/m;
+// Split on a pair of times or an incomplete range with a shot ID. A single
+// ratio followed by prose ("16:9 close-up") belongs to the action.
+const timedRow =
+	/^(?=[ \t]*(?:\d+:\d+[ \t]*(?:(?:[-–—]|to)[ \t]*)?(?:\d+:\d+|·[ \t]*[\w-]+[ \t]*\r?$)|(?:\d+[ \t]*)?[-–][ \t]*\d+:\d+))/m;
 
 // Before the editor opens, restore the missing action/framing separator in
 // older drafts. Never guess at field boundaries while a user is editing.

@@ -107,10 +107,33 @@ test("synopsis boards expose editable timed directions and reject malformed cuts
 		readStoryboard(edited.replace("00:03", "00:99"), shots).error,
 	).toBeDefined();
 });
+test("aspect ratios at the start of a shot direction stay in the action", () => {
+	const { content, shots } = demo.assets[3];
+	const original = editableStoryboard(content, shots);
+	for (const action of [
+		"16:9 close-up",
+		"9:16 portrait framing",
+		"4:5 – begin wide",
+		"1:1 square crop",
+	]) {
+		const edited = original.replace("Boot lands.", action);
+		const parsed = readStoryboard(edited, shots);
+		expect(parsed.error).toBeUndefined();
+		expect(parsed.shots).toHaveLength(5);
+		expect(parsed.shots?.[0].action).toBe(`${action} Sand flashes blue.`);
+		expect(parsed.shots?.slice(1)).toEqual(shots?.slice(1));
+	}
+});
 test("a damaged final range cannot merge the last shot into its predecessor", () => {
 	const { content, shots } = demo.assets[3];
 	const original = editableStoryboard(content, shots);
-	for (const range of ["00:37 00:45", "00:37 to 00:45", "– 00:45"]) {
+	for (const range of [
+		"00:37 00:45",
+		"00:37 to 00:45",
+		"– 00:45",
+		"00:37 –",
+		"00:37",
+	]) {
 		const edited = original.replace("00:37 – 00:45", range);
 		expect(readStoryboard(edited, shots).error).toContain("time range");
 	}
