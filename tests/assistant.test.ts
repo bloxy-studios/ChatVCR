@@ -166,6 +166,17 @@ test("a new package and its prompts follow the requested topic with an unrelated
 	]);
 	expect(conversion.outputs?.[0].content).toContain("Boot lands");
 });
+test("a theme label introduces the explicit new subject", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const text of [
+		"Generate video prompts about this theme: rebuilding after a flood",
+		"Write video prompts about the same topic — rebuilding after a flood",
+	]) {
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.brief?.topic).toBe("rebuilding after a flood");
+		expect(result.outputs?.[0].content).not.toContain("Boot lands");
+	}
+});
 test("a documentary subject takes priority over an unrelated storyboard", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [

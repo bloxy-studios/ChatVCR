@@ -409,10 +409,14 @@ function workIntent(text: string) {
 			/\b(?:about|(?:(?:video|short|prompt|script|storyboard|package|film|reel)s?|documentar(?:y|ies))\s+on)\s+([^.!?\n]+)/i,
 		)?.[1]
 		.trim();
-	const refersBack =
-		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b|^(?:it|this|that)$/i;
-	const requestedTopic =
-		subject && !refersBack.test(subject) ? subject : undefined;
+	const reference =
+		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b/i;
+	const label = subject?.match(reference);
+	const requestedTopic = label
+		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
+		: subject && !/^(?:it|this|that)$/i.test(subject)
+			? subject
+			: undefined;
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =
 		!requestedTopic &&
