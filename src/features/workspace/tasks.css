@@ -1,0 +1,54 @@
+.tasks {
+	background: var(--surface-segment);
+	border-radius: 18px;
+	padding: 8px 12px 9px;
+	color: var(--text-body);
+	max-height: calc(100vh - 59px);
+}
+.tasks .bar {
+	height: 28px;
+	padding-left: 8px;
+}
+.tasks .tool,
+.type,
+.more,
+.entries {
+	color: var(--muted);
+}
+.file {
+	height: 30px;
+	gap: 12px;
+	width: 100%;
+	padding: 0 8px;
+	color: var(--text-body);
+}
+.file.pdf .icon {
+	color: #ff5348;
+}
+.file.doc .icon {
+	color: #299eff;
+}
+.file.image .icon {
+	color: #fc769f;
+}
+.file .type {
+	margin-left: auto;
+}
+.file span:nth-child(2) {
+	max-width: 177px;
+}
+.tasks hr {
+	margin: 6px 8px;
+}
+.more {
+	height: 24px;
+	margin-left: 8px;
+}
+.entries {
+	padding-left: 32px;
+}
+.entries button {
+	height: 28px;
+	overflow: hidden;
+	max-width: 100%;
+}

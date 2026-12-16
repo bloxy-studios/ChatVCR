@@ -1,0 +1,1023 @@
+{
+  "id": "demo",
+  "name": "Abdul's Workspace",
+  "tier": "Business",
+  "suggestions": [],
+  "projects": [
+    {
+      "id": "creator-1",
+      "name": "Ocean after dark"
+    },
+    {
+      "id": "creator-2",
+      "name": "Tiny worlds"
+    },
+    {
+      "id": "creator-3",
+      "name": "Night sky"
+    },
+    {
+      "id": "creator-locked",
+      "name": "Locked chats"
+    }
+  ],
+  "sections": [],
+  "preferences": {
+    "group": "In one list",
+    "sort": "Last updated",
+    "hidden": []
+  },
+  "chats": [
+    {
+      "id": "chat-1",
+      "title": "Why the ocean glows",
+      "placement": "recents",
+      "position": 0,
+      "updated": 100,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [
+        {
+          "id": "output-1",
+          "name": "Ocean_glow_script.pdf",
+          "type": "PDF",
+          "assetId": "asset-1",
+          "demoPreviewOnly": true,
+          "kind": "Script"
+        },
+        {
+          "id": "output-2",
+          "name": "Narrator_direction.md",
+          "type": "Doc",
+          "assetId": "asset-3",
+          "demoPreviewOnly": true,
+          "kind": "Voice"
+        },
+        {
+          "id": "output-3",
+          "name": "Shot_prompts.zip",
+          "type": "File",
+          "demoPreviewOnly": true,
+          "kind": "Video prompts",
+          "content": "Still · Frame a blue footprint against wet sand, vertical 9:16.\nMotion · Follow the boot as it lifts and hold on the fading glow."
+        },
+        {
+          "id": "output-4",
+          "name": "Storyboard.pdf",
+          "type": "PDF",
+          "assetId": "asset-4",
+          "demoPreviewOnly": true,
+          "kind": "Storyboard"
+        },
+        {
+          "id": "output-5",
+          "name": "Character_guide.md",
+          "type": "Doc",
+          "assetId": "asset-2",
+          "demoPreviewOnly": true,
+          "kind": "Character"
+        },
+        {
+          "id": "output-6",
+          "name": "Thumbnail_A.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "A single glowing footprint fills the frame."
+        },
+        {
+          "id": "output-7",
+          "name": "Thumbnail_B.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "A thin blue wave cuts across the black shoreline."
+        },
+        {
+          "id": "output-8",
+          "name": "Night_beach.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "Moonless beach, low-angle view, vertical 9:16."
+        },
+        {
+          "id": "output-9",
+          "name": "Footprints.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "Two blue footprints lead to the water."
+        },
+        {
+          "id": "output-10",
+          "name": "Blue_surf.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "A crest breaks into luminous foam."
+        },
+        {
+          "id": "output-11",
+          "name": "Character_front.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "Maya faces forward in a yellow rain jacket with her hood down."
+        },
+        {
+          "id": "output-12",
+          "name": "Character_profile.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "Maya in profile, short curls and the same yellow jacket."
+        },
+        {
+          "id": "output-13",
+          "name": "Closing_shot.png",
+          "type": "Image",
+          "demoPreviewOnly": true,
+          "kind": "Visual",
+          "content": "Return to the opening footprint as the surf fades."
+        }
+      ],
+      "sources": [
+        {
+          "id": "channels",
+          "name": "Channels",
+          "entries": [
+            "channel-1"
+          ]
+        },
+        {
+          "id": "library",
+          "name": "Library",
+          "entries": [
+            "asset-1",
+            "asset-2",
+            "asset-3",
+            "asset-4"
+          ]
+        },
+        {
+          "id": "transcripts",
+          "name": "Transcripts",
+          "entries": [
+            "asset-5",
+            "asset-8"
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "chat-1-m0",
+          "role": "user",
+          "mode": "work",
+          "time": "Today 4:40 AM",
+          "text": "Write a 45-second YouTube Short about why the ocean sometimes glows at night. Open on a beach with no lights. A marine biologist steps onto wet sand and her footprint turns blue.\n\nUse the pacing from my saved Tide Notes videos, but give this one an original script. Keep Maya in the same yellow rain jacket from shot to shot. I want it to feel like we’re out there with her, discovering the glow for the first time.\n\nGive me a quiet voiceover, a clear explanation and a last shot that loops back to the first frame.",
+          "more": "Please include image prompts for each frame and matching motion prompts for vertical video. Leave a second of silence for the surf at the end.",
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ]
+        },
+        {
+          "id": "chat-1-m1",
+          "role": "assistant",
+          "mode": "work",
+          "paragraphs": [
+            "“The beach is dark. Then Maya takes a step, and the sand lights up beneath her boot. What just happened?”",
+            "Let the second footprint answer. Cut to a close-up of the water moving around her boot, then reveal the tiny organisms behind the light.",
+            "I’ve put the full script and voice direction in two files."
+          ],
+          "outputIds": [
+            "output-1",
+            "output-2"
+          ],
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ],
+          "activity": "Worked for 38s",
+          "cards": [
+            {
+              "id": "output-1",
+              "name": "Ocean_glow_script.pdf",
+              "caption": "PDF  ·  45-second Short"
+            },
+            {
+              "id": "output-2",
+              "name": "Narrator_direction.md",
+              "caption": "Voice direction"
+            }
+          ]
+        },
+        {
+          "id": "chat-1-m2",
+          "role": "user",
+          "mode": "work",
+          "time": "Today 1:13 PM",
+          "text": "Turn that script into a vertical storyboard.\n\nKeep Maya’s jacket yellow in every shot.",
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ]
+        },
+        {
+          "id": "chat-1-m3",
+          "role": "assistant",
+          "mode": "work",
+          "outputIds": [
+            "output-3",
+            "output-4",
+            "output-5"
+          ],
+          "storyboard": [
+            {
+              "time": "00–03s",
+              "image": "Blue footprint",
+              "camera": "Low angle",
+              "sound": "One step"
+            },
+            {
+              "time": "03–12s",
+              "image": "Maya turns",
+              "camera": "Slow push in",
+              "sound": "Soft gasp"
+            },
+            {
+              "time": "12–45s",
+              "image": "Wave breaks",
+              "camera": "Wide shot",
+              "sound": "Surf fades"
+            }
+          ],
+          "notes": [
+            "Character  •  Maya wears a yellow rain jacket and dark sea boots. Keep her hood down.",
+            "Image prompt  •  A glowing footprint in wet sand, moonless beach, low angle, vertical 9:16.",
+            "Video prompt  •  Track the boot as it lifts. Hold on the blue light for one beat, then cut."
+          ],
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ],
+          "activity": "Worked for 24s",
+          "table": {
+            "headers": [
+              "Time",
+              "Shot direction"
+            ],
+            "rows": [
+              [
+                "00:00 – 00:03",
+                "Boot lands. Sand flashes blue."
+              ],
+              [
+                "00:03 – 00:10",
+                "Maya turns toward the surf."
+              ],
+              [
+                "00:10 – 00:22",
+                "Macro view of glowing plankton."
+              ],
+              [
+                "00:22 – 00:37",
+                "A wave lights up the shoreline."
+              ],
+              [
+                "00:37 – 00:45",
+                "Return to the first footprint."
+              ]
+            ]
+          },
+          "intro": "Here’s the five-shot sequence. Each cut follows a movement in the water."
+        },
+        {
+          "id": "chat-1-m4",
+          "role": "user",
+          "mode": "work",
+          "text": "How should the voice sound?",
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ]
+        },
+        {
+          "id": "chat-1-m5",
+          "role": "assistant",
+          "mode": "work",
+          "list": [
+            "Tone  Quiet and curious",
+            "Pace  125 words per minute",
+            "Pause  One beat after the first step",
+            "Ending  Let the waves finish the line"
+          ],
+          "linkLabel": "Open voice direction",
+          "citation": "Tide Notes",
+          "channelId": "channel-1",
+          "references": [
+            {
+              "id": "asset-5",
+              "version": 1
+            },
+            {
+              "id": "asset-8",
+              "version": 1
+            }
+          ],
+          "activity": "Worked for 8s",
+          "intro": "Start close to the mic, almost whispering.",
+          "description": "Give the narrator four cues for a natural read.",
+          "outputIds": [
+            "output-2"
+          ]
+        }
+      ],
+      "project": "creator-1",
+      "channelId": "channel-1",
+      "references": [
+        {
+          "id": "asset-5",
+          "version": 1
+        },
+        {
+          "id": "asset-8",
+          "version": 1
+        }
+      ],
+      "brief": {
+        "topic": "Why the ocean glows",
+        "audience": "Curious viewers",
+        "duration": 45,
+        "aspect": "9:16",
+        "tone": "Quiet and curious",
+        "character": "Short curls, yellow rain jacket, sea-green boots. Keep the hood down and the same jacket silhouette from the opening close-up to the wide shot.",
+        "voice": "Warm, curious and close to the microphone. Read at 125 words per minute. After the first step, pause for a beat. Let the sound of the surf carry the last second.",
+        "ending": "Loop back to the first footprint. Leave the last second for surf."
+      }
+    },
+    {
+      "id": "chat-2",
+      "title": "Break down a viral hook",
+      "placement": "recents",
+      "position": 1,
+      "updated": 99,
+      "mode": "chat",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-2-m0",
+          "role": "user",
+          "mode": "chat",
+          "text": "Why does this opening work?"
+        },
+        {
+          "id": "chat-2-m1",
+          "role": "assistant",
+          "mode": "chat",
+          "text": "It starts with the result. The viewer sees a trail of light before the narrator asks what made it. The next shot gives just enough evidence to keep watching."
+        }
+      ]
+    },
+    {
+      "id": "chat-3",
+      "title": "Three opening hooks",
+      "placement": "recents",
+      "position": 2,
+      "updated": 98,
+      "mode": "chat",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-3-m0",
+          "role": "user",
+          "mode": "chat",
+          "text": "Write three hooks for a video about the deep sea."
+        },
+        {
+          "id": "chat-3-m1",
+          "role": "assistant",
+          "mode": "chat",
+          "text": "Which animal brings its own light? What would a fish see at midnight? Why does a diver turn off the flashlight to see more?"
+        }
+      ]
+    },
+    {
+      "id": "chat-4",
+      "title": "Maya’s character sheet",
+      "placement": "recents",
+      "position": 3,
+      "updated": 97,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-4-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "Keep Maya consistent between shots."
+        },
+        {
+          "id": "chat-4-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "Maya is a marine biologist with short curls and a yellow rain jacket. Keep the same sea-green boots and headlamp in the front, profile and back views."
+        }
+      ]
+    },
+    {
+      "id": "chat-5",
+      "title": "Narrator voice direction",
+      "placement": "recents",
+      "position": 4,
+      "updated": 96,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-5-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "What should the narrator sound like?"
+        },
+        {
+          "id": "chat-5-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "Start quietly, like someone showing a friend a secret. Pause after the question. Let the final line land over the sound of waves."
+        }
+      ]
+    },
+    {
+      "id": "chat-6",
+      "title": "A night on the reef",
+      "placement": "recents",
+      "position": 5,
+      "updated": 95,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-6-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "Give me a five-shot outline."
+        },
+        {
+          "id": "chat-6-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "Open on a dark shoreline. Cut to a diver’s light, a coral close-up, a passing ray and a wide view of the reef as the light goes out."
+        }
+      ]
+    },
+    {
+      "id": "chat-7",
+      "title": "Thumbnail ideas",
+      "placement": "recents",
+      "position": 6,
+      "updated": 94,
+      "mode": "chat",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-7-m0",
+          "role": "user",
+          "mode": "chat",
+          "text": "How can I make the glow read on a phone?"
+        },
+        {
+          "id": "chat-7-m1",
+          "role": "assistant",
+          "mode": "chat",
+          "text": "Use a single blue footprint on black sand. Compare it with one glowing wave. Keep both crops simple enough to recognize at a glance."
+        }
+      ]
+    },
+    {
+      "id": "chat-8",
+      "title": "Storyboard a 45-second Short",
+      "placement": "recents",
+      "position": 7,
+      "updated": 93,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-8-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "How should I pace five shots?"
+        },
+        {
+          "id": "chat-8-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "Use three seconds for the opening, seven for the question, fifteen for the discovery, twelve for an example and eight for the ending."
+        }
+      ]
+    },
+    {
+      "id": "chat-9",
+      "title": "Video prompts for the reef",
+      "placement": "recents",
+      "position": 8,
+      "updated": 92,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-9-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "Write a vertical video prompt."
+        },
+        {
+          "id": "chat-9-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "9:16, slow underwater tracking shot at dusk. A yellow beam moves across coral and reveals a tiny shrimp. Hold on the movement of its antennae."
+        }
+      ]
+    },
+    {
+      "id": "chat-10",
+      "title": "Title and description",
+      "placement": "recents",
+      "position": 9,
+      "updated": 91,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": [
+        {
+          "id": "chat-10-m0",
+          "role": "user",
+          "mode": "work",
+          "text": "Suggest a title and a short description."
+        },
+        {
+          "id": "chat-10-m1",
+          "role": "assistant",
+          "mode": "work",
+          "text": "Why the Beach Lights Up at Night. Follow a glowing footprint to meet the tiny organisms that light up the surf."
+        }
+      ]
+    },
+    {
+      "id": "pin-hooks",
+      "title": "Hooks worth trying",
+      "placement": "pinned",
+      "position": 10,
+      "updated": 90,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": []
+    },
+    {
+      "id": "pin-voice",
+      "title": "Narrator style guide",
+      "placement": "pinned",
+      "position": 11,
+      "updated": 89,
+      "mode": "work",
+      "connection": "ChatVCR",
+      "tags": [],
+      "outputs": [],
+      "sources": [],
+      "messages": []
+    }
+  ],
+  "assets": [
+    {
+      "id": "asset-1",
+      "title": "Ocean glow · Final script",
+      "source": "Why the ocean glows",
+      "kind": "Script",
+      "version": 1,
+      "content": "The beach is dark. Then Maya takes a step, and the sand lights up beneath her boot. Some tiny plankton flash when the water moves. Watch what happens when the next wave rolls in.",
+      "chatId": "chat-1"
+    },
+    {
+      "id": "asset-2",
+      "title": "Maya · Character sheet",
+      "source": "Ocean after dark",
+      "kind": "Character",
+      "version": 1,
+      "content": "Short curls, yellow rain jacket, sea-green boots. Keep the hood down and the same jacket silhouette from the opening close-up to the wide shot.",
+      "chatId": "chat-4"
+    },
+    {
+      "id": "asset-3",
+      "title": "Narrator · Quiet discovery",
+      "source": "Ocean after dark",
+      "kind": "Voice",
+      "version": 1,
+      "content": "Warm, curious and close to the microphone. Read at 125 words per minute. After the first step, pause for a beat. Let the sound of the surf carry the last second.",
+      "chatId": "chat-5"
+    },
+    {
+      "id": "asset-4",
+      "title": "Five-shot storyboard",
+      "source": "Why the ocean glows",
+      "kind": "Storyboard",
+      "version": 1,
+      "content": "Open on a footprint. Reveal Maya turning, then cut to plankton and a wide wave. Match the final footprint to the first frame for a clean loop.",
+      "chatId": "chat-8",
+      "shots": [
+        {
+          "id": "S1",
+          "start": 0,
+          "end": 3,
+          "action": "Boot lands. Sand flashes blue."
+        },
+        {
+          "id": "S2",
+          "start": 3,
+          "end": 10,
+          "action": "Maya turns toward the surf."
+        },
+        {
+          "id": "S3",
+          "start": 10,
+          "end": 22,
+          "action": "Macro view of glowing plankton."
+        },
+        {
+          "id": "S4",
+          "start": 22,
+          "end": 37,
+          "action": "A wave lights up the shoreline."
+        },
+        {
+          "id": "S5",
+          "start": 37,
+          "end": 45,
+          "action": "Return to the first footprint."
+        }
+      ]
+    },
+    {
+      "id": "asset-5",
+      "title": "After dark on the reef",
+      "source": "Tide Notes",
+      "kind": "Transcript",
+      "version": 1,
+      "content": "00:00   Watch the sand under my feet.\n00:03   Each step leaves a tiny trail of blue.\n00:08   Look closer and you’ll see the light move with the water.",
+      "channelId": "channel-1",
+      "videoId": "video-1-1",
+      "segments": [
+        {
+          "startSeconds": 0,
+          "text": "Watch the sand under my feet."
+        },
+        {
+          "startSeconds": 3,
+          "text": "Each step leaves a tiny trail of blue."
+        },
+        {
+          "startSeconds": 8,
+          "text": "Look closer and you’ll see the light move with the water."
+        }
+      ],
+      "language": "en"
+    },
+    {
+      "id": "asset-6",
+      "title": "Opening hooks · Three takes",
+      "source": "Tiny worlds",
+      "kind": "Hooks",
+      "version": 1,
+      "content": "Which animal brings its own light? What would a fish see at midnight? Why does a diver turn off the flashlight to see more?",
+      "chatId": "chat-3"
+    },
+    {
+      "id": "asset-7",
+      "title": "Vertical reef prompts",
+      "source": "Ocean after dark",
+      "kind": "Image prompts",
+      "version": 1,
+      "content": "Vertical 9:16, slow underwater tracking shot at dusk. A yellow beam moves across the coral and reveals a tiny shrimp. Hold on the movement of its antennae.",
+      "chatId": "chat-9"
+    },
+    {
+      "id": "asset-8",
+      "title": "The light under the waves",
+      "source": "Tide Notes",
+      "kind": "Transcript",
+      "version": 1,
+      "content": "00:00   A wave is about to turn the whole beach blue.\n00:04   The first flash starts right at the crest.\n00:09   Then the foam brings it to shore.",
+      "channelId": "channel-1",
+      "videoId": "video-1-2",
+      "segments": [
+        {
+          "startSeconds": 0,
+          "text": "A wave is about to turn the whole beach blue."
+        },
+        {
+          "startSeconds": 4,
+          "text": "The first flash starts right at the crest."
+        },
+        {
+          "startSeconds": 9,
+          "text": "Then the foam brings it to shore."
+        }
+      ],
+      "language": "en"
+    }
+  ],
+  "channels": [
+    {
+      "id": "channel-1",
+      "title": "Tide Notes",
+      "handle": "@tidenotes",
+      "topic": "Ocean stories",
+      "initial": "T",
+      "color": "#23556D",
+      "videoCount": 24,
+      "status": "ready",
+      "readyTranscriptCount": 24,
+      "recentVideos": [
+        {
+          "id": "video-1-1",
+          "title": "After dark on the reef",
+          "durationSeconds": 42,
+          "status": "ready",
+          "youtubeId": "VCRdemo0101"
+        },
+        {
+          "id": "video-1-2",
+          "title": "The light under the waves",
+          "durationSeconds": 58,
+          "status": "ready",
+          "youtubeId": "VCRdemo0102"
+        },
+        {
+          "id": "video-1-3",
+          "title": "Why the tide turns red",
+          "durationSeconds": 36,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0103"
+        }
+      ],
+      "linked": true,
+      "syncedAt": 0,
+      "plan": [
+        {
+          "status": "syncing",
+          "readyTranscriptCount": 24,
+          "error": "",
+          "failedIds": [],
+          "delayMs": 800
+        },
+        {
+          "status": "partial",
+          "readyTranscriptCount": 2,
+          "error": "Only the included demo excerpts are available.",
+          "failedIds": [
+            "video-1-3"
+          ],
+          "delayMs": 800
+        }
+      ]
+    },
+    {
+      "id": "channel-2",
+      "title": "Small Wonders",
+      "handle": "@smallwonders",
+      "topic": "Nature close-ups",
+      "initial": "S",
+      "color": "#365D48",
+      "videoCount": 18,
+      "status": "ready",
+      "readyTranscriptCount": 18,
+      "recentVideos": [
+        {
+          "id": "video-2-1",
+          "title": "A city inside a fallen log",
+          "durationSeconds": 42,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0201"
+        },
+        {
+          "id": "video-2-2",
+          "title": "The secret life of moss",
+          "durationSeconds": 58,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0202"
+        },
+        {
+          "id": "video-2-3",
+          "title": "How a seed finds the sun",
+          "durationSeconds": 36,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0203"
+        }
+      ],
+      "linked": true,
+      "syncedAt": 0,
+      "plan": [
+        {
+          "status": "syncing",
+          "readyTranscriptCount": 18,
+          "error": "",
+          "failedIds": [],
+          "delayMs": 800
+        },
+        {
+          "status": "unavailable",
+          "readyTranscriptCount": 0,
+          "error": "No transcript excerpts are available in this demo.",
+          "failedIds": [
+            "video-2-1",
+            "video-2-2",
+            "video-2-3"
+          ],
+          "delayMs": 800
+        }
+      ]
+    },
+    {
+      "id": "channel-3",
+      "title": "Pocket Physics",
+      "handle": "@pocketphysics",
+      "topic": "Everyday science",
+      "initial": "P",
+      "color": "#614B8B",
+      "videoCount": 12,
+      "status": "syncing",
+      "readyTranscriptCount": 8,
+      "recentVideos": [
+        {
+          "id": "video-3-1",
+          "title": "Why your shadow changes",
+          "durationSeconds": 42,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0301"
+        },
+        {
+          "id": "video-3-2",
+          "title": "Why ice sings",
+          "durationSeconds": 58,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0302"
+        },
+        {
+          "id": "video-3-3",
+          "title": "The shape of a raindrop",
+          "durationSeconds": 36,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0303"
+        }
+      ],
+      "linked": true,
+      "syncedAt": 0,
+      "plan": [
+        {
+          "status": "syncing",
+          "readyTranscriptCount": 8,
+          "error": "",
+          "failedIds": [],
+          "delayMs": 800
+        },
+        {
+          "status": "partial",
+          "readyTranscriptCount": 8,
+          "error": "The remaining videos have no available transcript in this demo.",
+          "failedIds": [
+            "video-3-1",
+            "video-3-2",
+            "video-3-3"
+          ],
+          "delayMs": 30000
+        }
+      ],
+      "job": {
+        "token": "initial",
+        "cursor": 1,
+        "failedIds": [],
+        "retry": false
+      }
+    },
+    {
+      "id": "channel-4",
+      "title": "Frame Study",
+      "handle": "@framestudy",
+      "topic": "Filmmaking",
+      "initial": "F",
+      "color": "#745038",
+      "videoCount": 1,
+      "readyTranscriptCount": 0,
+      "status": "unavailable",
+      "recentVideos": [
+        {
+          "id": "video-4-1",
+          "title": "Framing a quiet scene",
+          "durationSeconds": 49,
+          "status": "unavailable",
+          "youtubeId": "VCRdemo0401"
+        }
+      ],
+      "linked": false,
+      "syncedAt": 0,
+      "plan": [
+        {
+          "status": "syncing",
+          "readyTranscriptCount": 0,
+          "error": "",
+          "failedIds": [],
+          "delayMs": 800
+        },
+        {
+          "status": "failed",
+          "readyTranscriptCount": 0,
+          "error": "Transcript import failed. Retry to check availability.",
+          "failedIds": [
+            "video-4-1"
+          ],
+          "delayMs": 800
+        }
+      ],
+      "retryPlan": [
+        {
+          "status": "syncing",
+          "readyTranscriptCount": 0,
+          "error": "",
+          "failedIds": [],
+          "delayMs": 800
+        },
+        {
+          "status": "unavailable",
+          "readyTranscriptCount": 0,
+          "error": "The channel has no available transcript excerpts.",
+          "failedIds": [
+            "video-4-1"
+          ],
+          "delayMs": 800
+        }
+      ]
+    }
+  ],
+  "kept": []
+}

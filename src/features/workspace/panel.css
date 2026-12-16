@@ -1,0 +1,187 @@
+.shell {
+	container-type: inline-size;
+}
+.split main {
+	flex: 0 0 min(500px, 48%);
+}
+.workspace {
+	flex: 1;
+	min-width: 0;
+	border-left: 1px solid var(--line);
+	display: flex;
+	flex-direction: column;
+	font: var(--control);
+	letter-spacing: -0.04px;
+	background: var(--surface-canvas);
+}
+.workspace header {
+	height: 45px;
+	border-bottom: 1px solid var(--line);
+	padding-left: 8px;
+}
+.tabs {
+	display: flex;
+	overflow: auto;
+	gap: 4px;
+	scrollbar-width: none;
+}
+.tab {
+	flex: 0 0 238px;
+	max-width: 100%;
+	border-radius: 8px;
+	padding: 0 3px;
+}
+.tab.active {
+	background: var(--surface-segment);
+}
+.tab button[aria-pressed] {
+	flex: 1;
+	height: 28px;
+}
+.tab .tool:last-child {
+	color: var(--muted);
+}
+.workspace-content {
+	flex: 1;
+	overflow: auto;
+	padding: clamp(38px, calc(30vh - 65px), 300px) 18px 24px;
+}
+.launch {
+	max-width: 576px;
+	margin: auto;
+}
+.search {
+	border-radius: 40px;
+	background: var(--surface-composer);
+	height: 50px;
+	padding: 0 16px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 31px;
+}
+.search:focus-within {
+	outline: 1px solid var(--border-focused);
+}
+.search input {
+	flex: 1;
+	outline: none;
+}
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+	gap: 8px;
+	margin-top: 12px;
+}
+.tiles button {
+	position: relative;
+	height: 88px;
+	background: var(--surface-accessory);
+	border-radius: 16px;
+	flex-direction: column;
+	align-items: flex-start;
+	padding: 20px 0 0 24px;
+	color: var(--white);
+	gap: 12px;
+}
+.tiles button:hover {
+	background: var(--surface-composer);
+}
+.dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--accent-workspace);
+	position: absolute;
+	right: 24px;
+	top: 25px;
+}
+.maximized main {
+	display: none;
+}
+.maximized.hidden-rail .workspace {
+	border-left: none;
+}
+@media (max-width: 1100px) {
+	.split:not(.hidden-rail) main {
+		flex-basis: calc((100% - 261px) * 0.55);
+	}
+	.tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.tiles button {
+		padding-left: 12px;
+	}
+}
+@media (max-width: 740px) {
+	aside {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 261px;
+		z-index: 6;
+		box-shadow: var(--shadow);
+	}
+	.workspace {
+		border: 0;
+	}
+	.split main {
+		display: none;
+	}
+	main .modes {
+		top: 51px;
+	}
+}
+.editor {
+	width: min(100%, 776px);
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+	margin: 0 auto;
+	gap: 20px;
+	padding: 32px 20px;
+	flex: 1;
+	font-size: 14px;
+	line-height: 23px;
+	overflow-wrap: anywhere;
+}
+.editor .bar {
+	color: var(--muted);
+	font: var(--control);
+	gap: 12px;
+}
+.editor input {
+	font-size: 22px;
+	line-height: 32px;
+	font-weight: 500;
+	flex: none;
+	min-width: 0;
+	color: var(--white);
+}
+.editor textarea {
+	flex: 1;
+	min-height: 210px;
+	resize: none;
+	background: var(--surface-sidebar);
+	border-radius: 16px;
+	padding: 16px 20px;
+}
+.editor td:first-child {
+	width: 32%;
+	font-variant-numeric: tabular-nums;
+}
+.side-chat textarea {
+	flex: none;
+	min-height: 90px;
+}
+.side-chat .primary {
+	align-self: flex-end;
+}
+.side-chat .plain {
+	margin-top: 16px;
+}
+.workspace header .tabs {
+	min-width: 0;
+}
+.workspace-content:has(.results) {
+	padding-top: clamp(30px, 10vh, 120px);
+}

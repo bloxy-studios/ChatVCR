@@ -1,0 +1,283 @@
+aside {
+	display: flex;
+	flex-direction: column;
+	flex: 0 0 261px;
+	min-width: 0;
+	background: var(--surface-sidebar);
+	user-select: none;
+}
+.window {
+	/* Match the native traffic light centers at 24pt from the top. */
+	height: 48px;
+	padding: 0 10px 0 var(--sidebar-toggle-inset);
+	gap: 9px;
+}
+.window,
+.brand .tool {
+	--glyph: 15px;
+	color: var(--icon-muted);
+}
+.window .tool:disabled {
+	color: var(--icon-disabled);
+}
+.brand {
+	height: 44px;
+	padding: 0 19px 0 8px;
+	gap: 8px;
+}
+.brand > button:first-child {
+	height: 32px;
+	padding: 0 9px 0 7px;
+	gap: 5px;
+}
+.brand b {
+	min-width: 83px;
+	text-align: left;
+	font-size: 19px;
+	letter-spacing: -0.38px;
+	line-height: 24px;
+}
+.brand b + .icon {
+	color: var(--icon-muted);
+}
+.brand button:is(:enabled:hover, [aria-expanded="true"]),
+.window .tool:enabled:hover {
+	background: var(--surface-selection);
+	color: var(--white);
+}
+nav {
+	flex: 1;
+	overflow: auto;
+	padding: 9px 0 5px 8px;
+}
+nav > * {
+	max-width: 233px;
+}
+.row {
+	width: 100%;
+	height: 30px;
+	margin-bottom: 1px;
+	text-align: left;
+	padding: 0 8px;
+	gap: 8px;
+	border-radius: 8px;
+	display: flex;
+	align-items: center;
+}
+.row.active,
+.chat-row:is(:hover, :has(:focus-visible, .quick:focus-within)),
+.row.active:enabled:hover {
+	background: var(--surface-selection);
+	color: var(--white);
+}
+.group {
+	margin-top: 16px;
+}
+.group-head,
+.chat-row {
+	gap: 0;
+	padding: 0;
+}
+.group-head > button,
+.chat-title {
+	height: 100%;
+	flex: 1;
+	padding-left: 8px;
+}
+.group-head > button:enabled:hover,
+.chat-title:enabled:hover {
+	background: transparent;
+	color: inherit;
+}
+.group-head {
+	height: 32px;
+	padding-right: 4px;
+	color: var(--muted);
+	font-weight: 500;
+	letter-spacing: 0.04px;
+}
+.group-head > button {
+	gap: 4px;
+}
+.group-head .tool:is(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+	background: var(--surface-selection);
+	color: var(--white);
+}
+.quick {
+	display: flex;
+	align-items: center;
+	flex: none;
+}
+.row:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
+	.quick {
+	opacity: 0;
+}
+.chat-row:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
+	.quick {
+	width: 0;
+	overflow: hidden;
+}
+.fixed
+	.group-head:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
+	> button[aria-expanded="true"]
+	.icon {
+	visibility: hidden;
+}
+/* Keep Figma's 23px circles and glyph spacing inside adjacent 24px targets. */
+.chat-row {
+	padding-right: 2.5px;
+}
+.chat-row .tool {
+	--glyph: 15px;
+	height: 24px;
+	width: 24px;
+	position: relative;
+	isolation: isolate;
+	border-radius: 50%;
+	color: var(--icon-default);
+}
+.chat-row .tool:nth-last-child(3) {
+	padding-left: 2px;
+}
+.chat-row .tool:last-child {
+	padding-right: 2px;
+}
+.chat-row .tool:disabled {
+	color: var(--icon-disabled);
+}
+.chat-row .tool:is(:enabled:hover, :focus-visible, [aria-expanded="true"]) {
+	background: transparent;
+	color: var(--white);
+}
+.chat-row
+	.tool:is(:enabled:hover, :focus-visible):not([aria-expanded="true"])::before {
+	content: "";
+	position: absolute;
+	pointer-events: none;
+	z-index: -1;
+	width: 23px;
+	height: 23px;
+	border-radius: 50%;
+	background: var(--surface-menu-highlight);
+}
+.account {
+	height: 91px;
+	padding: 4px 8px 12px;
+	color: var(--muted);
+}
+.account .bar {
+	height: 32px;
+	gap: 13px;
+}
+.account-name {
+	width: 192px;
+	padding: 0 8px;
+	gap: 6px;
+	height: 32px;
+}
+.initial,
+.business {
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--accent-workspace);
+	color: white;
+	font: 500 10px / 12px system-ui;
+}
+.status {
+	position: relative;
+	display: grid;
+	place-items: center;
+}
+.status .icon:last-child {
+	position: absolute;
+}
+.invite {
+	width: 231px;
+	height: 32px;
+	justify-content: center;
+	border-radius: 99px;
+	border: 1px solid var(--border-control);
+	margin: 11px 6px 0;
+	color: var(--white);
+	font-size: 12px;
+	letter-spacing: 0.15px;
+}
+.empty {
+	font: var(--control);
+	color: var(--muted);
+	padding: 0 8px 5px;
+}
+.account .account-name[aria-expanded="true"] {
+	background: var(--surface-segment);
+	color: var(--white);
+}
+.business {
+	background: var(--accent-business);
+	width: 20px;
+	height: 20px;
+	margin-right: 4px;
+}
+.account-menu {
+	padding: 7px;
+}
+.account-menu .menu-heading {
+	padding: 4px 5px;
+}
+.account-menu .menu-row:is(:enabled:hover, :focus-visible) {
+	background: var(--surface-selection);
+}
+.preferences {
+	padding: 6px;
+}
+.menu-heading .bar {
+	color: var(--white);
+	font: var(--control);
+}
+.menu-heading p {
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--muted);
+}
+.project-mark {
+	color: var(--icon-project);
+	display: flex;
+}
+.up {
+	transform: rotate(180deg);
+}
+.results:empty:before {
+	content: "No matching chats";
+	color: var(--muted);
+}
+.results .row {
+	min-width: 0;
+}
+.results small {
+	margin-left: auto;
+	color: var(--muted);
+}
+.custom {
+	margin-top: 14px;
+}
+.custom .group-head {
+	height: 30px;
+	color: var(--text-body);
+}
+.custom .empty {
+	padding-bottom: 1px;
+}
+.custom + .group:last-child {
+	margin-top: 16px;
+}
