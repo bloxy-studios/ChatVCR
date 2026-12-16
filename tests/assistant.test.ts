@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { demo } from "../src/data/preview";
-import { interval } from "../src/features/chat/production";
+import { interval, previousStoryboard } from "../src/features/chat/production";
 import {
 	answer,
 	resolveSelection,
@@ -303,10 +303,56 @@ test("storyboard conversion uses the saved brief before the current chat's defau
 	expect(converted.outputs?.[0].content).toContain(horizontal.character);
 	const vertical = answer({
 		...request,
-		text: "Turn this storyboard into vertical image prompts",
+		text: "Turn this storyboard into 30-second vertical image prompts",
 	});
 	expect(vertical.outputs?.[0].content).toContain("S1 · 9:16");
 	expect(vertical.brief?.character).toBe(horizontal.character);
+	const { id, version } = request.sources[0];
+	const followUp = {
+		...request,
+		brief: vertical.brief,
+		previousStoryboard: { id, version },
+		text: "Now make video prompts",
+	};
+	const next = answer(followUp);
+	expect(next.outputs?.[0].content).toContain("S1 · 9:16");
+	expect(next.outputs?.[0].content).toContain("00:25 – 00:30");
+	const square = answer({ ...followUp, text: "Make 1:1 video prompts" });
+	expect(square.outputs?.[0].content).toContain("S1 · 1:1");
+	for (const previousStoryboard of [
+		{ id: "other", version },
+		{ id, version: 2 },
+	]) {
+		expect(answer({ ...followUp, previousStoryboard }).brief?.aspect).toBe(
+			"16:9",
+		);
+	}
+	expect(horizontal.aspect).toBe("16:9");
+});
+test("a fresh package with an attached board never sets the board's conversion preferences", () => {
+	const original = demo.assets[3];
+	const revised = { ...original, id: "revision", version: 2 };
+	const assets = [original, revised];
+	const references = assets.map(({ id, version }) => ({ id, version }));
+	const user = {
+		id: "prompt",
+		role: "user",
+		text: "Make vertical video prompts",
+	};
+	const reply = {
+		id: "reply",
+		role: "assistant",
+		outputIds: ["one"],
+		references,
+	};
+	const laterChat = { id: "later", role: "assistant", outputIds: [] };
+	expect(previousStoryboard([user, reply, laterChat], assets)).toEqual(
+		references[1],
+	);
+	const fresh = { ...user, text: "Create a complete package about fireflies" };
+	expect(
+		previousStoryboard([user, reply, fresh, reply], assets),
+	).toBeUndefined();
 });
 test("older saved storyboard text takes precedence over stale shot directions", () => {
 	const original = demo.assets[3];

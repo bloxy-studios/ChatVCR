@@ -1,4 +1,12 @@
-import type { Asset, AssetKind, Brief, Output, Shot } from "../../data/model";
+import type {
+	Asset,
+	AssetKind,
+	Brief,
+	Message,
+	Output,
+	Reference,
+	Shot,
+} from "../../data/model";
 import {
 	editableStoryboard,
 	interval,
@@ -20,12 +28,19 @@ const formats: [AssetKind, string, RegExp][] = [
 const oceanTopic =
 	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
 function briefFor(
-	{ text, brief: previous, sources }: Request,
+	{ text, brief: previous, previousStoryboard, sources }: Request,
 	requestedTopic: string | undefined,
 	board?: Asset,
 ): Brief {
-	const brief = board?.brief ?? previous;
-	const savedDuration = board?.shots?.[board.shots.length - 1]?.end;
+	const continuing =
+		board &&
+		previous &&
+		previousStoryboard?.id === board.id &&
+		previousStoryboard.version === board.version;
+	const brief = continuing ? previous : (board?.brief ?? previous);
+	const savedDuration = continuing
+		? previous.duration
+		: board?.shots?.[board.shots.length - 1]?.end;
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;
 	const duration = text.match(
@@ -332,9 +347,9 @@ function write(
 			return topic;
 	}
 }
-export function compose(request: Request): Reply {
+function workIntent(text: string) {
 	// Strip the source phrase before matching the requested output types.
-	const intent = request.text.replace(
+	const intent = text.replace(
 		/\b(?:from|for|use|using|with|based\s+on)\s+(?:(?:this|the|my|that|our|saved|attached|selected|edited|current|revised|existing)\s+)*(?:storyboard|shot\s+list)\b/gi,
 		" ",
 	);
@@ -343,7 +358,7 @@ export function compose(request: Request): Reply {
 	)?.[1];
 	const target = destination ?? intent;
 	const requested = formats.filter(([, , pattern]) => pattern.test(target));
-	const kinds = /complete package|all outputs|full package/i.test(request.text)
+	const kinds = /complete package|all outputs|full package/i.test(text)
 		? formats
 		: requested.length
 			? requested
@@ -361,6 +376,33 @@ export function compose(request: Request): Reply {
 		kinds.some(
 			([kind]) => kind === "Image prompts" || kind === "Video prompts",
 		);
+	return { kinds, requestedTopic, convertShots };
+}
+
+// Only the last successful Work turn owns the thread brief. Its references
+// alone cannot distinguish a conversion from a new package with a board attached.
+export function previousStoryboard(
+	messages: Message[],
+	assets: Asset[],
+): Reference | undefined {
+	for (let i = messages.length - 1; i > 0; i--) {
+		const response = messages[i];
+		if (response.role !== "assistant" || !response.outputIds?.length) continue;
+		const prompt = messages[i - 1];
+		if (prompt.role !== "user" || !workIntent(prompt.text ?? "").convertShots)
+			return;
+		return response.references
+			?.filter((ref) =>
+				assets.some(
+					(asset) => asset.id === ref.id && asset.kind === "Storyboard",
+				),
+			)
+			.pop();
+	}
+}
+
+export function compose(request: Request): Reply {
+	const { kinds, requestedTopic, convertShots } = workIntent(request.text);
 	// Use the last attachment when the original and its edit are both selected.
 	const source = convertShots
 		? request.sources.filter((source) => source.kind === "Storyboard").pop()

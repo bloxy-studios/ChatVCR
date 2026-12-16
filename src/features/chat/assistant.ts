@@ -76,6 +76,7 @@ export interface Request extends ReturnType<typeof resolveSelection> {
 	threadId: string;
 	project?: string;
 	brief?: Brief;
+	previousStoryboard?: Reference;
 }
 export interface Reply {
 	text: string;

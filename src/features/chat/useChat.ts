@@ -16,6 +16,7 @@ import {
 	resolveSelection,
 	type Request,
 } from "./assistant";
+import { previousStoryboard } from "./production";
 
 export const temporaryId = "temporary";
 export type Store = ReturnType<typeof useWorkspace> & {
@@ -278,6 +279,11 @@ export function useChat(store: Store) {
 					text,
 					project,
 					brief: chat?.brief,
+					previousStoryboard:
+						mode === "work" &&
+						selection.sources.some((s) => s.kind === "Storyboard")
+							? previousStoryboard(history.messages ?? [], data.assets)
+							: undefined,
 					...selection,
 				});
 		} finally {

@@ -222,6 +222,25 @@ test("a saved storyboard edit drives the shot table and the next video prompts a
 	await expect(editor).not.toHaveValue(/A single step/);
 	await expect(editor).toHaveValue(/Cut on the lift/);
 	await capture(page, "edited-shot-prompts");
+	await button(page, "Close workspace").click();
+	await input(page).fill("Turn this storyboard into vertical image prompts");
+	await input(page).press("Enter");
+	await expect(page.locator(".answer").last()).toContainText("S1 · 9:16");
+	const thread = await page
+		.locator(".chat-title[aria-current=true]")
+		.getAttribute("title");
+	if (!thread) throw Error("Missing conversion thread");
+	await page.reload();
+	await button(page, "Recents").click();
+	await button(page, thread).click();
+	await expect(page.locator(".answer").last()).toContainText("S1 · 9:16");
+	await input(page).fill("Now make video prompts");
+	await input(page).press("Enter");
+	await expect(page.locator(".answer .attachment")).toHaveCount(3);
+	await page.locator(".answer .attachment").last().click();
+	await expect(editor).toHaveValue(/S1 · 9:16/);
+	await expect(editor).toHaveValue(/A red crab crosses the frame/);
+	await capture(page, "vertical-follow-up");
 });
 test("carry evidence to Work, edit the voice and reopen its source after reload", async ({
 	page,
