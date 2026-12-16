@@ -336,6 +336,47 @@ fn migration_rejects_unknown_versions_and_invalid_preferences() {
 }
 
 #[test]
+fn retry_keeps_the_brief_of_the_latest_work_prompt() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, true).unwrap();
+    for (prompt, revision, topic, expected) in [
+        ("a", 1, "fireflies", "fireflies"),
+        ("b", 1, "fossils", "fossils"),
+        ("a", 2, "lanterns", "fossils"),
+        ("b", 2, "bones", "bones"),
+    ] {
+        if revision == 1 {
+            change(
+                &mut db,
+                json!({
+                    "kind":"send", "id":"work-a", "messageId":prompt,
+                    "role":"user", "mode":"work", "text":topic
+                }),
+            )
+            .unwrap();
+        }
+        let id = format!("answer-{prompt}-{revision}");
+        change(&mut db, json!({
+            "kind":"send", "id":"work-a", "messageId":id,
+            "role":"assistant", "mode":"work", "text":topic, "brief":{"topic":topic},
+            "reply":{"runId":id, "revision":revision, "promptId":prompt, "status":"done", "files":[],
+                "response":{"version":1, "id":id, "role":"assistant",
+                    "blocks":[{"id":"lead","type":"markdown","text":topic}]}}
+        })).unwrap();
+        let index = serde_json::to_value(load(&db).unwrap()).unwrap();
+        let current = index["chats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == "work-a")
+            .unwrap();
+        assert_eq!(current["brief"]["topic"], expected);
+        let turns = thread(&db, "demo", "work-a").unwrap();
+        assert_eq!(turns.last().unwrap()["brief"]["topic"], topic);
+    }
+}
+
+#[test]
 fn v2_reply_state_is_separate_scoped_and_survives_reopening() {
     let mut db = Connection::open_in_memory().unwrap();
     migrate(&mut db, true).unwrap();

@@ -206,6 +206,17 @@ function addSource(groups: Source[], name: string, id: string): Source[] {
 		g === group ? { ...g, entries: [...g.entries, id] } : g,
 	);
 }
+function hasLaterBrief(thread: Message[], promptId: string): boolean {
+	const index = thread.findIndex((m) => m.id === promptId);
+	const later = new Set(
+		thread
+			.slice(index + 1)
+			.filter((m) => m.role === "user")
+			.map((m) => m.id),
+	);
+	return thread.some((m) => m.brief && m.reply && later.has(m.reply.promptId));
+}
+
 function append(state: Preview, action: Send): Preview {
 	const { data, threads } = state;
 	const {
@@ -311,7 +322,10 @@ function append(state: Preview, action: Send): Preview {
 		channelId: current?.channelId ?? channelId,
 		references: role === "user" ? references : current?.references,
 		updated,
-		brief: brief ?? current?.brief,
+		brief:
+			brief && !(record && hasLaterBrief(thread, record.promptId))
+				? brief
+				: current?.brief,
 		sources,
 		outputs: [
 			...outputs.map((o) => ({ ...o, brief, references })),

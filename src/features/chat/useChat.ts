@@ -41,6 +41,14 @@ function lastUserReferences(messages: Message[]): Reference[] {
 	return [];
 }
 
+// Use the displayed prompt order even for older databases whose index was
+// updated by a retry. Seeded conversations may have only an indexed brief.
+function lastBrief(messages: Message[]): Brief | undefined {
+	for (let i = messages.length - 1; i >= 0; i--) {
+		if (messages[i].brief) return messages[i].brief;
+	}
+}
+
 function useMessages(
 	{ active, temporary, client, data, local }: Store,
 	chat?: Chat,
@@ -95,7 +103,6 @@ export function useChat(store: Store) {
 	const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 	const [pending, setPending] = useState<Pending>({});
 	const [privateOutputs, setPrivateOutputs] = useState<Output[]>([]);
-	const [privateBrief, setPrivateBrief] = useState<Brief>();
 	const sending = useRef(false);
 	const current = useRef({ active, temporary });
 	current.current = { active, temporary };
@@ -121,9 +128,13 @@ export function useChat(store: Store) {
 				outputs: privateOutputs,
 				sources: [],
 				references,
-				brief: privateBrief,
+				brief: lastBrief(messages),
 			}
-		: saved && { ...saved, references };
+		: saved && {
+				...saved,
+				references,
+				brief: lastBrief(messages) ?? saved.brief,
+			};
 	const draft = drafts[id] ?? {
 		...blank,
 		mode: chat?.mode ?? "work",
@@ -164,7 +175,6 @@ export function useChat(store: Store) {
 		setPending(regular);
 		setDrafts((prev) => ({ ...prev, [temporaryId]: blank }));
 		setPrivateOutputs([]);
-		setPrivateBrief(undefined);
 	}, [temporary]);
 	function mark(target: string, controller?: AbortController) {
 		const next = { ...controllers.current };
@@ -204,7 +214,6 @@ export function useChat(store: Store) {
 			},
 		]);
 		if (outputs) setPrivateOutputs((prev) => [...outputs, ...prev]);
-		if (brief) setPrivateBrief(brief);
 		return true;
 	}
 	function canStart(target: string) {
@@ -315,10 +324,7 @@ export function useChat(store: Store) {
 		const prompt = messages[index];
 		const selection = resolveSelection(data, prompt.references ?? []);
 		const prior = messages.slice(0, index);
-		const brief = prior
-			.slice()
-			.reverse()
-			.find((m) => m.brief)?.brief;
+		const brief = lastBrief(prior);
 		const request = prepare(prompt, prior, selection, id, brief);
 		void respond(request, prompt.id, attempts.versions(message).length + 1);
 	}
@@ -352,12 +358,7 @@ export function useChat(store: Store) {
 			const prior = original
 				? messages.slice(0, messages.indexOf(original))
 				: messages;
-			const brief = original
-				? prior
-						.slice()
-						.reverse()
-						.find((m) => m.brief)?.brief
-				: chat?.brief;
+			const brief = original ? lastBrief(prior) : chat?.brief;
 			if (target !== temporaryId || current.current.temporary)
 				void respond(
 					prepare(prompt, prior, selection, target, brief),

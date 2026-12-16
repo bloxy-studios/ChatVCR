@@ -60,6 +60,28 @@ fn local_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 impl Reply {
+    // Attempts are appended in completion order, but a retry still belongs
+    // to the original prompt's position in the conversation.
+    pub(super) fn has_later_brief(
+        &self,
+        db: &Connection,
+        workspace: &str,
+        chat: &str,
+    ) -> Result<bool> {
+        Ok(db.query_row(
+            "SELECT EXISTS(
+                SELECT 1 FROM messages p
+                JOIN reply_state r ON r.prompt=p.id AND r.chat=p.chat
+                JOIN messages a ON a.id=r.message
+                WHERE r.workspace=?1 AND p.chat=?2
+                AND p.rowid>(SELECT rowid FROM messages WHERE id=?3)
+                AND json_type(a.body,'$.brief')='object'
+            )",
+            params![workspace, chat, self.prompt_id],
+            |row| row.get(0),
+        )?)
+    }
+
     pub(super) fn register(
         &self,
         db: &Connection,

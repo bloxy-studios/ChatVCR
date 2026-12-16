@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import type { Preview } from "../src/data/preview";
 const sample: { question: string; expectedExcerpt: string } = JSON.parse(
 	readFileSync("fixtures/reference-test.json", "utf8"),
 );
@@ -129,6 +130,40 @@ test("the saved ocean chat restores both excerpts and remembers an explicit remo
 	);
 	await expect(page.locator(".reference")).toHaveCount(0);
 });
+test("retrying an earlier storyboard keeps the current Work brief after reload", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const first = "Write a 15-second horizontal storyboard about fireflies.";
+	const latest = "Write a 60-second vertical storyboard about fossils.";
+	const turns = page.locator(".rich");
+	for (const text of [first, latest]) {
+		await input(page).fill(text);
+		await input(page).press("Enter");
+		await expect(button(page, "Try again")).toHaveCount(text === first ? 1 : 2);
+	}
+	await expect(turns.last()).toContainText("fossils · 60 seconds · 9:16");
+	await button(page, "Try again").first().click();
+	await expect(page.locator(".reply-versions")).toHaveText("2 / 2");
+	await expect(turns.first()).toContainText("fireflies · 15 seconds · 16:9");
+	const chat = await page.evaluate((title) => {
+		const data: Preview = JSON.parse(
+			localStorage.getItem("chatvcr-preview-v1") ?? "{}",
+		);
+		return data.data.chats.find((c) => c.title === title);
+	}, first);
+	expect(chat?.outputs[0].brief?.topic).toBe("fireflies");
+	expect(chat?.brief?.topic).toBe("fossils");
+	await page.reload();
+	await button(page, "Recents").click();
+	await page.locator("nav").getByText(first).first().click();
+	await expect(page.locator(".reply-versions")).toHaveText("2 / 2");
+	await input(page).fill("Now write the script");
+	await input(page).press("Enter");
+	await expect(turns).toHaveCount(3);
+	await expect(turns.last()).toContainText("fossils · 60 seconds · 9:16");
+});
+
 test("Work uses the selected Library storyboard to produce video prompts", async ({
 	page,
 }) => {

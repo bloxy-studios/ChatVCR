@@ -247,7 +247,11 @@ impl Workspace {
                 .insert("references".into(), json!(turn.references));
             output.details.insert("brief".into(), json!(turn.brief));
         }
-        if turn.brief.is_some() {
+        let keep_current = match &turn.reply {
+            Some(reply) if turn.brief.is_some() => reply.has_later_brief(db, &self.id, &turn.id)?,
+            _ => false,
+        };
+        if turn.brief.is_some() && !keep_current {
             chat.brief = turn.brief;
         }
         chat.outputs.splice(0..0, turn.outputs);
