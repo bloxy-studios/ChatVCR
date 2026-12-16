@@ -469,22 +469,34 @@ export function Sidebar(props: Props) {
 						{data.chats
 							.filter(
 								(c) =>
-									c.placement !== "archived" &&
+									(c.placement !== "archived" || query.trim() !== "") &&
 									(!project || c.project === project) &&
 									c.title.toLowerCase().includes(query.toLowerCase()),
 							)
 							.map((c) => (
-								<button
-									type="button"
-									className="row"
-									key={c.id}
-									onClick={() => {
-										setDialog(undefined);
-										go(c.id);
-									}}
-								>
-									<span className="truncate">{c.title}</span>
-								</button>
+								<div className="bar" key={c.id}>
+									<button
+										type="button"
+										className="row"
+										onClick={() => {
+											setDialog(undefined);
+											go(c.id);
+										}}
+									>
+										<span className="truncate">{c.title}</span>
+										{c.placement === "archived" && <small>Archived</small>}
+									</button>
+									{c.placement === "archived" && (
+										<Tool
+											label={`Restore ${c.title} to Recents`}
+											icon="History"
+											onClick={() => {
+												setDialog(undefined);
+												move(c, "recents");
+											}}
+										/>
+									)}
+								</div>
 							))}
 					</div>
 				</Dialog>

@@ -97,6 +97,28 @@ test("pin, unpin, archive and undo preserve message identity and reading context
 	await row(page).getByText("Plan Shorts Studio App").click();
 	await expect(page.locator("[data-message]")).toHaveCount(6);
 });
+test("archived chats are searchable and recoverable after reload", async ({
+	page,
+}) => {
+	await recent(page).click();
+	await row(page).hover();
+	await row(page).getByLabel("Archive").click();
+	await button(page, "Dismiss").click();
+	await page.reload();
+	await recent(page).click();
+	await expect(row(page)).toHaveCount(0);
+	await button(page, "Search").click();
+	await page.getByPlaceholder("Search chats").fill("shorts studio");
+	await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+	await page.screenshot({ path: "test-results/archive-search.png" });
+	await page.getByText("Plan Shorts Studio App").click();
+	await expect(page.locator("[data-message]")).toHaveCount(6);
+	await button(page, "Search").click();
+	await page.getByPlaceholder("Search chats").fill("shorts studio");
+	await button(page, "Restore Plan Shorts Studio App to Recents").click();
+	await expect(row(page)).toHaveCount(1);
+	await expect(page.locator("[data-message]")).toHaveCount(6);
+});
 test("multiline, IME, duplicate Enter, pending navigation, cancel, retry, and temporary isolation", async ({
 	page,
 }) => {

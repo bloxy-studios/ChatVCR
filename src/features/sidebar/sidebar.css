@@ -216,6 +216,13 @@ nav {
 	content: "No matching chats";
 	color: var(--muted);
 }
+.results .row {
+	min-width: 0;
+}
+.results small {
+	margin-left: auto;
+	color: var(--muted);
+}
 .custom {
 	margin-top: 14px;
 }
