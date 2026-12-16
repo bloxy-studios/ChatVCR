@@ -204,6 +204,7 @@ export async function* readEvents(
 		}
 	}
 	buffer += decoder.decode();
+	if (byteSize(buffer) > maxResponseBytes) throw Error("Event too large");
 	if (buffer.trim()) yield JSON.parse(buffer);
 }
 

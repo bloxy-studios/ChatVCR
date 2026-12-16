@@ -5,6 +5,7 @@ import schema from "../fixtures/assistant/response.schema.json";
 import rawFixture from "../fixtures/assistant/response.json";
 import {
 	contract,
+	maxResponseBytes,
 	timingWarning,
 	validateResponse,
 	visibleBlocks,
@@ -195,6 +196,21 @@ test("byte-at-a-time Unicode and reordered events reproduce the supplied message
 		visibleBlocks(result.response, {}),
 	);
 });
+test("a final event with multi-byte characters obeys the same byte budget without a newline", async () => {
+	const oversized = JSON.stringify(
+		"波".repeat(Math.ceil(maxResponseBytes / 3)),
+	);
+	async function* chunks() {
+		yield new TextEncoder().encode(
+			JSON.stringify(events[0]) + "\n" + oversized,
+		);
+	}
+	const stream = readEvents(chunks());
+	expect((await stream.next()).value).toEqual(events[0]);
+	const readLast = async () => (await stream.next()).done;
+	await expect(readLast()).rejects.toThrow("Event too large");
+});
+
 test("never splice foreign or canceled runs and report gaps, errors and incomplete input", async () => {
 	const first = replay(events.slice(0, 5));
 	for (const bad of [{ runId: "stale" }, { messageId: "other" }])
