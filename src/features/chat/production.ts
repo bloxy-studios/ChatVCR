@@ -424,7 +424,7 @@ function workIntent(text: string) {
 	// Require an instruction's object or direction. A production verb
 	// alone can also be part of a subject such as "Focus groups".
 	const instruction =
-		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\s+(?:a|an|the|this|that|my|our|it|them|each|all|on|in|out|with|to|from|at|for|by|into|up|down|left|right|closer|wide|slowly|faster|slower|more|less|aspect\s+ratio|format|duration|orientation|shot|scene|timing|camera|framing|cuts?|shots|pacing|narration|sound|music|captions|transitions)\b/i;
 	const requestedTopic =
 		explicit &&
 		!/^(?:it|this|that)$/i.test(explicit) &&

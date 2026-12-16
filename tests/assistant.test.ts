@@ -296,6 +296,23 @@ test("an explicit subject can start with a production term", () => {
 		expect(result.outputs?.[0].content).not.toContain("Boot lands");
 	}
 });
+test("production overrides after a topic reference reframe the saved shots", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const override of [
+		"switch aspect ratio to 16:9",
+		"change format to 16:9",
+	]) {
+		const result = answer({
+			...base,
+			...selection,
+			mode: "work",
+			text: `Make video prompts about the same topic — ${override}`,
+		});
+		expect(result.brief?.topic).toBe("Why the ocean glows");
+		expect(result.outputs?.[0].content).toContain("Boot lands");
+		expect(result.outputs?.[0].content).toContain("16:9");
+	}
+});
 test("camera placement and focus instructions keep the selected storyboard's topic and shots", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const request = { ...base, ...selection, mode: "work" as const };
