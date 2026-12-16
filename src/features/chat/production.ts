@@ -365,9 +365,9 @@ function workIntent(text: string) {
 			: formats.filter(([kind]) =>
 					["Script", "Voice", "Storyboard"].includes(kind),
 				);
-	// "Prompts on fireflies" names a subject. "Camera on a tripod" does not.
+	// "On" introduces a subject after a media format, but also occurs in camera directions.
 	const requestedTopic = intent.match(
-		/\b(?:about|(?:videos?|shorts?|prompts?|scripts?|storyboards?|packages?|films?|reels?)\s+on)\s+([^.!?\n]+)/i,
+		/\b(?:about|(?:(?:video|short|prompt|script|storyboard|package|film|reel)s?|documentar(?:y|ies))\s+on)\s+([^.!?\n]+)/i,
 	)?.[1];
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =

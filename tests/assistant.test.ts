@@ -166,6 +166,19 @@ test("a new package and its prompts follow the requested topic with an unrelated
 	]);
 	expect(conversion.outputs?.[0].content).toContain("Boot lands");
 });
+test("a documentary subject takes priority over an unrelated storyboard", () => {
+	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
+	for (const text of [
+		"Generate video prompts for a documentary on fireflies",
+		"Write image prompts for short documentaries on fireflies",
+	]) {
+		const result = answer({ ...base, ...selection, mode: "work", text });
+		expect(result.brief?.topic).toBe("fireflies");
+		expect(result.outputs).toHaveLength(1);
+		expect(result.outputs?.[0].content).toContain("fireflies");
+		expect(result.outputs?.[0].content).not.toMatch(/Boot lands|plankton|surf/);
+	}
+});
 test("a storyboard named as the input does not add a new storyboard output", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [
