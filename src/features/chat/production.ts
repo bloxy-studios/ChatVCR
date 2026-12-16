@@ -23,7 +23,7 @@ function briefFor(
 	{ text, brief: previous, sources }: Request,
 	board?: Asset,
 ): Brief {
-	const brief = previous ?? board?.brief;
+	const brief = board?.brief ?? previous;
 	const savedDuration = board?.shots?.[board.shots.length - 1]?.end;
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;

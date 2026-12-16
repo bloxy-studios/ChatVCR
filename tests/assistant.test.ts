@@ -193,6 +193,35 @@ test("video prompts inherit the selected revision's timing, framing, sound, moti
 	expect(prompts?.[1]).toContain("13 seconds");
 	expect(prompts?.[1]).toContain("Lower the lantern");
 });
+test("storyboard conversion uses the saved brief before the current chat's defaults", () => {
+	const previous = demo.chats[0].brief;
+	if (!previous) throw Error("Missing fixture brief");
+	const horizontal = {
+		...previous,
+		aspect: "16:9",
+		character: "A diver wearing a red suit.",
+		tone: "Calm",
+	};
+	const request = {
+		...base,
+		mode: "work" as const,
+		brief: previous,
+		sources: [{ ...demo.assets[3], brief: horizontal }],
+	};
+	const converted = answer({
+		...request,
+		text: "Turn this storyboard into video prompts",
+	});
+	expect(converted.brief).toEqual(horizontal);
+	expect(converted.outputs?.[0].content).toContain("S1 · 16:9");
+	expect(converted.outputs?.[0].content).toContain(horizontal.character);
+	const vertical = answer({
+		...request,
+		text: "Turn this storyboard into vertical image prompts",
+	});
+	expect(vertical.outputs?.[0].content).toContain("S1 · 9:16");
+	expect(vertical.brief?.character).toBe(horizontal.character);
+});
 test("an explicit new duration retimes saved shots without rewriting their actions", () => {
 	const selected = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	const result = answer({
