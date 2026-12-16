@@ -208,6 +208,28 @@ test("account, view options, title search and persisted manual order", async ({
 	await page.getByText("Plan Shorts Studio App").click();
 	await expect(page.locator(".title")).toHaveText("Plan Shorts Studio App");
 });
+test("narrow chat navigation keeps both workspace searches until their tabs close", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 560, height: 650 });
+	await button(page, "Open workspace").click();
+	const search = page.getByRole("searchbox");
+	await search.fill("Report");
+	await page.locator(".tab.active").getByLabel("New tab").click();
+	await search.fill("Sheet");
+	await button(page, "Show sidebar").click();
+	await recent(page).click();
+	await button(page, "Plan Shorts Studio App").click();
+	await expect(page.getByText("Download Inter")).toBeVisible();
+	await button(page, "Open workspace").click();
+	await expect(search).toHaveValue("Sheet");
+	await page.screenshot({ path: "test-results/narrow-tabs.png" });
+	await page.getByLabel("Close tab").last().click();
+	await expect(search).toHaveValue("Report");
+	await page.getByLabel("Close tab").click();
+	await button(page, "Open workspace").click();
+	await expect(search).toHaveValue("");
+});
 for (const [width, height] of [
 	[1440, 900],
 	[1366, 768],

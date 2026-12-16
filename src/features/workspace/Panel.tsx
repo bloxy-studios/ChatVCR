@@ -13,6 +13,7 @@ const shortcuts: Record<string, IconName> = {
 	Canvas: "GridSquares",
 };
 interface Props {
+	open: boolean;
 	close: () => void;
 	maximize: () => void;
 	maximized: boolean;
@@ -23,6 +24,7 @@ interface Props {
 	overlay: boolean;
 }
 export function Panel({
+	open,
 	close,
 	maximize,
 	maximized,
@@ -34,6 +36,7 @@ export function Panel({
 }: Props) {
 	const [tabs, setTabs] = useState([{ id: 0, query: "" }]);
 	const [active, setActive] = useState(0);
+	if (!open) return null;
 	const query = tabs.find((tab) => tab.id === active)?.query ?? "";
 	const matches = outputs.filter((file) =>
 		file.name.toLowerCase().includes(query.trim().toLowerCase()),
@@ -51,6 +54,8 @@ export function Panel({
 	function remove(id: number) {
 		const rest = tabs.filter((t) => t.id !== id);
 		if (!rest.length) {
+			setTabs([{ id: 0, query: "" }]);
+			setActive(0);
 			close();
 			return;
 		}

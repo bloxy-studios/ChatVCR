@@ -62,18 +62,17 @@ export default function App() {
 				split={split}
 				open={() => setSplit(true)}
 			/>
-			{split && (
-				<Panel
-					close={close}
-					maximized={maximized}
-					maximize={() => maximize(!maximized)}
-					chat={!!store.active || store.local.length > 0}
-					toggle={hidden && full ? toggle : undefined}
-					outputs={data.chats.flatMap((c) => c.outputs)}
-					notify={(text) => notify({ text })}
-					overlay={overlay}
-				/>
-			)}
+			<Panel
+				open={split}
+				close={close}
+				maximized={maximized}
+				maximize={() => maximize(!maximized)}
+				chat={!!store.active || store.local.length > 0}
+				toggle={hidden && full ? toggle : undefined}
+				outputs={split ? data.chats.flatMap((c) => c.outputs) : []}
+				notify={(text) => notify({ text })}
+				overlay={overlay}
+			/>
 			{notice && (
 				<div className="toast" role="status">
 					{notice.action === "Undo" && <Icon name="Archive" />}
