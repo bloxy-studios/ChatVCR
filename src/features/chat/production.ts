@@ -537,7 +537,7 @@ function sourceConjunction(join: string, index: number, input: string): string {
 }
 // "Ending on a close-up" describes the cut. "An ending" names another beat.
 const endingDirection =
-	/,\s*ending\s+((?!(?:and|then|plus|followed by)\b)[^,;.!?\n]+)/i;
+	/,\s*ending\s+((?!(?:and|then|plus|followed by)\b)[^;.!?\n]+)/i;
 function onlyColdOpen(intent: string): boolean {
 	const output = intent.replace(durationPattern, " ").replace(/\s+/g, " ");
 	// "Script for a cold open" can name the opening alone or introduce a
