@@ -127,6 +127,19 @@ test("complete package covers the requested duration with continuity", () => {
 	});
 	expect(board.outputs?.map((item) => item.kind)).toEqual(["Storyboard"]);
 });
+test("a glow in a firefly story does not select the ocean production template", () => {
+	for (const sources of [[], base.sources]) {
+		const result = answer({
+			...base,
+			sources,
+			mode: "work",
+			text: "Storyboard a Short about how fireflies glow",
+		});
+		expect(result.outputs?.[0].shots?.[0].action).toContain("fireflies");
+		expect(result.outputs?.[0].content).not.toMatch(/plankton|beach|surf/);
+		expect(result.brief?.character).not.toContain("Maya");
+	}
+});
 test("storyboard times accept fractional minutes and uppercase duration units", () => {
 	for (const [duration, seconds] of [
 		["2 MIN", 120],

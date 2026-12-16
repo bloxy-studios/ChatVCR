@@ -17,6 +17,8 @@ const formats: [AssetKind, string, RegExp][] = [
 	["Video prompts", "Video prompts", /video prompts?|motion prompts?/i],
 	["Packaging", "Packaging", /packaging|thumbnail|title|hook|description/i],
 ];
+const oceanTopic =
+	/\b(?:oceans?|shores?|shorelines?|beach(?:es)?|plankton|reefs?)\b/i;
 function briefFor({ text, brief, sources }: Request): Brief {
 	const selected = (kind: AssetKind) =>
 		sources.find((a) => a.kind === kind)?.content;
@@ -26,22 +28,20 @@ function briefFor({ text, brief, sources }: Request): Brief {
 	const requested = duration
 		? Math.round(Number(duration[1]) * (/^m/i.test(duration[2]) ? 60 : 1))
 		: undefined;
-	const topic = text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1];
-	const ocean =
-		sources.some((s) => s.channelId === "channel-1") ||
-		/ocean|shore|beach|plankton/i.test(topic ?? brief?.topic ?? text);
+	const topic =
+		text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1] ??
+		brief?.topic ??
+		(sources.some((s) => s.channelId === "channel-1") || oceanTopic.test(text)
+			? "Why the ocean glows"
+			: (selected("Script")?.split(".")[0].slice(0, 96) ??
+				text.trim().slice(0, 96)));
+	const ocean = oceanTopic.test(topic);
 	const character = text.match(
 		/\b(?:character|appearance)\s*[:=]\s*([^\n]+)/i,
 	)?.[1];
 	const voice = text.match(/\b(?:voice|narrator)\s*[:=]\s*([^\n]+)/i)?.[1];
 	return {
-		topic:
-			topic ??
-			brief?.topic ??
-			(ocean
-				? "Why the ocean glows"
-				: (selected("Script")?.split(".")[0].slice(0, 96) ??
-					text.trim().slice(0, 96))),
+		topic,
 		audience:
 			text.match(
 				/\bfor (kids|teens|beginners|adults|families|students|young viewers)/i,
@@ -335,7 +335,7 @@ function write(
 }
 export function compose(request: Request): Reply {
 	const brief = briefFor(request);
-	const ocean = /ocean|shore|beach|plankton|reef|glow/i.test(brief.topic);
+	const ocean = oceanTopic.test(brief.topic);
 	const shots = sequence(brief, ocean);
 	const destination = request.text.match(
 		/\b(?:turn|convert|transform)\b.*?\binto\s+(.+)/i,
