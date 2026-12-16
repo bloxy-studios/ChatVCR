@@ -196,6 +196,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Make video prompts from the attached storyboard",
 		"Make video prompts with the attached storyboard",
 		"Convert this storyboard to video prompts",
+		'Turn this storyboard into "video prompts"',
+		"Convert my ‘What if?’ storyboard into “video prompts”",
 		"Convert my ‘What If?’ storyboard into video prompts",
 		'Turn "The Script! Part 2" into video prompts',
 		"Turn my 'What if?' storyboard into video prompts",
@@ -205,6 +207,8 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 		"Use the saved shot list to create video prompts",
 		"Make video prompts based on the revised storyboard",
 		"I edited the storyboard. Turn it into video prompts",
+		"Storyboard attached. Turn it into video prompts.",
+		"Shot list is attached. Turn it into video prompts.",
 		"Turn up the contrast in the video prompts to create a dramatic look",
 		"Using my notes along with the saved storyboard, generate video prompts",
 		"Using the notes and the saved shot list, write video prompts",
@@ -254,9 +258,20 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		for (const shot of shots ?? []) expect(prompts).toContain(shot.action);
 	}
 });
+test("a relative clause can qualify a storyboard in a list of sources", () => {
+	for (const text of [
+		"Write a script from both the notes and storyboard that I attached",
+		"Write a script from my notes and storyboard that was uploaded",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Script"]);
+	}
+});
 test("an imperative after a source list starts another Work instruction", () => {
 	for (const text of [
 		"Write a script from my notes and storyboard it",
+		"Write a script from my notes and storyboard that.",
 		"Write a script from notes and storyboard the opening",
 	]) {
 		expect(
@@ -271,6 +286,8 @@ test("camera placement and focus instructions keep the selected storyboard's top
 		"Turn this storyboard into video prompts with the camera on a tripod",
 		"Make video prompts from the attached storyboard, focusing on the footprint",
 		"Write video prompts with the camera on a dolly",
+		"Make video prompts about the same topic — make the first shot a close-up",
+		"Make video prompts about this subject: keep the existing timing",
 	]) {
 		const result = answer({ ...request, text });
 		expect(result.brief?.topic).toBe("Why the ocean glows");

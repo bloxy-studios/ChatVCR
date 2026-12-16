@@ -356,7 +356,7 @@ function outputRequest(text: string) {
 	// and requested formats outside the source retain their original spelling.
 	const syntax = text.replace(
 		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
-		(title) => " ".repeat(title.length),
+		(title) => "_".repeat(title.length),
 	);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+to\s+/i.exec(
@@ -367,7 +367,7 @@ function outputRequest(text: string) {
 	if (!formats.some(([, , pattern]) => pattern.test(target))) return text;
 	const earlier = text.slice(0, conversion.index);
 	const nounRequest =
-		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b/i;
+		/(?:^|[.!?\n])\s*(?:please\s+)?(?:a\s+|an\s+)?(?:storyboard|shot list|script|narration|character sheet|voice|image prompts?|video prompts?|packaging)\b(?=\s*(?:[,;.!?\n]|$|(?:first|please|and|then|about|of|for|on|with)\b))/i;
 	return creation.test(earlier) || nounRequest.test(earlier)
 		? earlier + target
 		: target;
@@ -375,7 +375,13 @@ function outputRequest(text: string) {
 
 function sourceConjunction(join: string, index: number, input: string): string {
 	const next = input.slice(index + join.length);
-	if (/^\s+storyboard\s+(?:it|this|that|the|my|our|a|an)\b/i.test(next))
+	// A relative clause ("storyboard that I attached") still describes
+	// the input. A standalone pronoun is the object of a new command.
+	if (
+		/^\s+storyboard\s+(?:(?:it|the|my|our|a|an)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i.test(
+			next,
+		)
+	)
 		return join;
 	const clause =
 		input
@@ -412,10 +418,18 @@ function workIntent(text: string) {
 	const reference =
 		/^(?:(?:the\s+)?(?:same|current|previous|original)|this|that)\s+(?:topic|subject|story|theme)\b/i;
 	const label = subject?.match(reference);
-	const requestedTopic = label
+	const explicit = label
 		? subject?.slice(label[0].length).match(/^\s*[:–—-]\s*(.+)$/)?.[1]
-		: subject && !/^(?:it|this|that)$/i.test(subject)
-			? subject
+		: subject;
+	// A topic reference can introduce either the actual subject or a
+	// follow-up instruction about how to film the same sequence.
+	const instruction =
+		/^(?:please\s+)?(?:make|keep|change|replace|move|use|start|end|add|remove|cut|focus|show|hold|frame|zoom|shoot|turn|switch|continue)\b/i;
+	const requestedTopic =
+		explicit &&
+		!/^(?:it|this|that)$/i.test(explicit) &&
+		!(label && instruction.test(explicit))
+			? explicit
 			: undefined;
 	// When creating a storyboard, its prompts must share the new sequence.
 	const convertShots =
