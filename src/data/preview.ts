@@ -2,6 +2,7 @@ import fixture from "../../fixtures/demo.json";
 import type { Asset, Channel, Chat, Message, Workspace, Source } from "./model";
 import { available, chatFilters, sectionError } from "./model";
 import { validShots } from "./storyboard";
+import { hydrateMessage } from "./reply/resources";
 import type {
 	Change,
 	ChannelChange,
@@ -136,7 +137,7 @@ function changeChannel(channel: Channel, action: ChannelChange): Channel {
 		},
 	};
 }
-function saveAsset(data: Workspace, action: SaveAsset): Asset {
+function saveAsset({ data, threads }: Preview, action: SaveAsset): Asset {
 	const { parentId, id, chatId, outputId, assetKind: kind, content } = action;
 	const title = action.title.trim();
 	if (
@@ -175,6 +176,12 @@ function saveAsset(data: Workspace, action: SaveAsset): Asset {
 	);
 	if ((chatId && !chat) || (outputId && !output)) throw Error("Missing origin");
 	const source = data.assets.find((a) => a.id === output?.assetId);
+	const owner =
+		chat &&
+		threads[chat.id]?.find(
+			(m) => m.id === action.messageId && m.role === "assistant",
+		);
+	if (action.messageId && (!owner || outputId)) throw Error("Unknown answer");
 	return {
 		id,
 		title,
@@ -186,7 +193,8 @@ function saveAsset(data: Workspace, action: SaveAsset): Asset {
 		outputId,
 		shots: action.shots ?? output?.shots ?? source?.shots,
 		brief: output?.brief ?? source?.brief,
-		references: output?.references ?? source?.references,
+		messageId: owner?.id,
+		references: owner?.references ?? output?.references ?? source?.references,
 	};
 }
 function addSource(groups: Source[], name: string, id: string): Source[] {
@@ -211,11 +219,14 @@ function append(state: Preview, action: Send): Preview {
 		outputs = [],
 		messageId,
 	} = action;
-	const text = action.text.trim();
+	const text = action.reply ? action.text : action.text.trim();
 	const current = data.chats.find((c) => c.id === id);
-	if (!text || id === "temporary" || (!current && role !== "user"))
+	if (!text.trim() || id === "temporary" || (!current && role !== "user"))
 		throw Error("Invalid message");
 	const message: Message = {
+		reply: action.reply,
+		editOf: action.editOf,
+		project,
 		id: messageId,
 		role,
 		text,
@@ -228,9 +239,34 @@ function append(state: Preview, action: Send): Preview {
 	};
 	const existing = threads[id]?.find((m) => m.id === messageId);
 	if (existing) {
-		if (JSON.stringify(existing) !== JSON.stringify(message))
+		if (
+			JSON.stringify({ ...existing, replyState: undefined }) !==
+			JSON.stringify(message)
+		)
 			throw Error("Conflicting message");
 		return state;
+	}
+	const thread = threads[id] ?? [];
+	const promptExists = (key: string) =>
+		thread.some((m) => m.role === "user" && m.id === key);
+	if (action.editOf && (role !== "user" || !promptExists(action.editOf)))
+		throw Error("Unknown prompt");
+	const record = action.reply;
+	if (record) {
+		const previous = thread.filter(
+			(m) => m.reply?.promptId === record.promptId,
+		);
+		if (
+			role !== "assistant" ||
+			record.response.id !== messageId ||
+			!promptExists(record.promptId) ||
+			record.revision !== previous.length + 1 ||
+			record.status === "streaming" ||
+			Object.values(threads).some((list) =>
+				list.some((m) => m.reply?.runId === record.runId),
+			)
+		)
+			throw Error("Invalid response revision");
 	}
 	let sources = current?.sources ?? [];
 	if (channelId) {
@@ -313,7 +349,34 @@ export function reducePreview(state: Preview, action: Change): Preview {
 		case "send":
 			return append(state, action);
 		case "saveAsset":
-			return update({ assets: [saveAsset(data, action), ...data.assets] });
+			return update({ assets: [saveAsset(state, action), ...data.assets] });
+		case "setReplyState": {
+			const thread = threads[id] ?? [];
+			const owner = thread.find((m) => m.id === action.messageId);
+			if (!owner?.reply || owner.reply.revision !== action.revision)
+				throw Error("Unknown revision");
+			const response = owner.reply.response;
+			for (const [choice, option] of Object.entries(action.state.choices)) {
+				if (
+					!response.blocks.some(
+						(b) =>
+							b.type === "choice" &&
+							b.id === choice &&
+							b.options.some((o) => o.id === option),
+					)
+				)
+					throw Error("Invalid choice");
+			}
+			return {
+				data,
+				threads: {
+					...threads,
+					[id]: thread.map((m) =>
+						m === owner ? { ...m, replyState: action.state } : m,
+					),
+				},
+			};
+		}
 		case "keep":
 			if (!data.assets.some((a) => a.id === id && a.segments?.length))
 				throw Error("Unknown transcript");
@@ -372,7 +435,8 @@ function owned(workspace: string) {
 }
 export const preview: Repository = {
 	load: async () => read().data,
-	thread: async (workspace, id) => owned(workspace).threads[id] ?? [],
+	thread: async (workspace, id) =>
+		(owned(workspace).threads[id] ?? []).map(hydrateMessage),
 	change: async (workspace, action) => {
 		const next = reducePreview(owned(workspace), action);
 		localStorage.setItem(key, JSON.stringify(next));

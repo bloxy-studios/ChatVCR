@@ -1,4 +1,9 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import {
+	hydrateMessage,
+	type ReplyRecord,
+	type ReplyState,
+} from "./reply/resources";
 import type {
 	Workspace,
 	Preferences,
@@ -13,6 +18,8 @@ import type {
 } from "./model";
 
 export interface Send {
+	reply?: ReplyRecord;
+	editOf?: string;
 	kind: "send";
 	id: string;
 	messageId: string;
@@ -27,6 +34,7 @@ export interface Send {
 	brief?: Brief;
 }
 export interface SaveAsset {
+	messageId?: string;
 	kind: "saveAsset";
 	id: string;
 	title: string;
@@ -42,12 +50,20 @@ export type ChannelChange =
 	| { kind: "advance"; id: string; token: string; cursor: number }
 	| { kind: "unlink"; id: string };
 
+export interface SetReplyState {
+	kind: "setReplyState";
+	id: string;
+	messageId: string;
+	revision: number;
+	state: ReplyState;
+}
 export type Change =
 	| { kind: "move"; id: string; to: string }
 	| { kind: "section"; id: string; name: string }
 	| { kind: "swap"; id: string; other: string }
 	| { kind: "preferences"; value: Preferences }
 	| Send
+	| SetReplyState
 	| SaveAsset
 	| ChannelChange
 	| { kind: "keep"; id: string };
@@ -59,7 +75,10 @@ export interface Repository {
 }
 const native: Repository = {
 	load: () => invoke("load_workspace"),
-	thread: (workspace, id) => invoke("fetch_thread", { workspace, id }),
+	thread: async (workspace, id) =>
+		(await invoke<Message[]>("fetch_thread", { workspace, id })).map(
+			hydrateMessage,
+		),
 	change: (workspace, action) =>
 		invoke("change_workspace", { workspace, action }),
 };

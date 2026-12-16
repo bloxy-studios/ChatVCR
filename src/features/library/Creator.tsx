@@ -100,6 +100,7 @@ export function useCreator(
 				assetKind: doc.kind,
 				chatId: doc.chatId,
 				outputId: doc.outputId,
+				messageId: doc.parentId ? undefined : doc.messageId,
 				parentId: doc.parentId,
 			})
 		) {

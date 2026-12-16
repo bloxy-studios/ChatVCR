@@ -59,6 +59,7 @@ impl Asset {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveAsset {
+    message_id: Option<String>,
     id: String,
     title: String,
     content: String,
@@ -226,6 +227,7 @@ impl Workspace {
     }
     pub(super) fn save_asset(&mut self, db: &Connection, request: SaveAsset) -> Result<()> {
         let SaveAsset {
+            message_id,
             id,
             title,
             content,
@@ -287,7 +289,14 @@ impl Workspace {
                 .find(|c| c.id == *chat_id)
                 .ok_or("Missing origin")?;
             source.clone_from(&chat.title);
-            if let Some(output_id) = output_id {
+            if let Some(message_id) = message_id {
+                if output_id.is_some() {
+                    return Err("Ambiguous origin".into());
+                }
+                let owner = replies::message(db, chat_id, &message_id, "assistant")?;
+                details.insert("messageId".into(), json!(message_id));
+                details.insert("references".into(), owner["references"].clone());
+            } else if let Some(output_id) = output_id {
                 let output = chat
                     .outputs
                     .iter()
@@ -307,7 +316,7 @@ impl Workspace {
                 }
                 details.insert("outputId".into(), json!(output_id));
             }
-        } else if output_id.is_some() {
+        } else if output_id.is_some() || message_id.is_some() {
             return Err("Missing origin".into());
         }
         if let Some(shots) = shots {

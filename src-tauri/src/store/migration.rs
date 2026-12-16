@@ -5,11 +5,15 @@ use super::*;
 pub fn migrate(db: &mut Connection, demo: bool) -> Result<()> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-    if version == 2 {
+    if matches!(version, 2 | 3) {
         let expected = if demo { "demo" } else { "local" };
         let profile: String = tx.query_row("SELECT id FROM workspace", [], |row| row.get(0))?;
         if profile != expected {
             return Err("Profile mismatch".into());
+        }
+        if version == 2 {
+            replies::migrate(&tx)?;
+            tx.commit()?;
         }
         return Ok(());
     }
@@ -56,6 +60,7 @@ pub fn migrate(db: &mut Connection, demo: bool) -> Result<()> {
         asset.insert(&tx)?;
     }
     write_index(&tx, &data)?;
+    replies::migrate(&tx)?;
     tx.commit()?;
     Ok(())
 }

@@ -3,6 +3,7 @@
 use rusqlite::{Connection, TransactionBehavior, params};
 mod creator;
 mod migration;
+mod replies;
 mod turns;
 use creator::{Asset, Channel, Output, Reference, SaveAsset};
 pub use migration::{load, migrate};
@@ -94,6 +95,7 @@ pub enum Action {
         other: String,
     },
     Send(Box<Turn>),
+    SetReplyState(replies::SetReplyState),
     SaveAsset(SaveAsset),
     Link {
         id: String,
@@ -154,9 +156,23 @@ pub fn thread(db: &Connection, workspace: &str, id: &str) -> Result<Vec<Value>> 
     if workspace != data.id || !data.chats.iter().any(|c| c.id == id) {
         return Err("Unknown chat".into());
     }
-    let mut statement = db.prepare("SELECT body FROM messages WHERE chat=?1 ORDER BY rowid")?;
-    let rows = statement.query_map([id], |row| row.get::<_, String>(0))?;
-    rows.map(|r| Ok(serde_json::from_str(&r?)?)).collect()
+    let mut statement = db.prepare(
+        "SELECT m.body,r.state FROM messages m
+        LEFT JOIN reply_state r ON r.workspace=?1 AND r.chat=m.chat AND r.message=m.id
+        WHERE m.chat=?2 ORDER BY m.rowid",
+    )?;
+    let rows = statement.query_map([workspace, id], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+    })?;
+    rows.map(|r| {
+        let (body, state) = r?;
+        let mut message: Value = serde_json::from_str(&body)?;
+        if let Some(state) = state {
+            message["replyState"] = serde_json::from_str(&state)?;
+        }
+        Ok(message)
+    })
+    .collect()
 }
 fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
@@ -290,6 +306,11 @@ pub fn update(db: &mut Connection, workspace: &str, action: Action) -> Result<Wo
         Action::Preferences { value } => data.set_preferences(value)?,
         Action::Swap { id, other } => data.swap(&id, &other)?,
         Action::Send(turn) => data.append(&tx, *turn)?,
+        Action::SetReplyState(change) => {
+            change.apply(&tx, workspace)?;
+            tx.commit()?;
+            return Ok(data);
+        }
         Action::SaveAsset(asset) => data.save_asset(&tx, asset)?,
         Action::Keep { id } => data.keep(id)?,
         Action::Link { id, token } => data.channel(&id)?.start(&tx, &token, true, false)?,

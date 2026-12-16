@@ -9,6 +9,7 @@ import type {
 import { editableStoryboard } from "../../data/storyboard";
 
 export interface DocumentDraft {
+	messageId?: string;
 	key: string;
 	title: string;
 	kind: AssetKind;

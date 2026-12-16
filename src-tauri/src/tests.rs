@@ -330,7 +330,74 @@ fn migration_rejects_unknown_versions_and_invalid_preferences() {
         )
         .is_err()
     );
-    db.pragma_update(None, "user_version", 3).unwrap();
+    db.pragma_update(None, "user_version", 4).unwrap();
     assert!(migrate(&mut db, true).is_err());
     assert_eq!(load(&db).unwrap().chats.len(), 12);
+}
+
+#[test]
+fn v2_reply_state_is_separate_scoped_and_survives_reopening() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, true).unwrap();
+    let refs = json!([{"id":"asset-5","version":1}]);
+    change(&mut db,json!({"kind":"send","id":"thread-a","role":"user","messageId":"user-a","text":"Hooks?","references":refs})).unwrap();
+    // Simulate a v2 user's edited workspace with real messages.
+    db.execute_batch("DROP TABLE IF EXISTS reply_state; PRAGMA user_version=2")
+        .unwrap();
+    let before = thread_before_upgrade(&db);
+    migrate(&mut db, true).unwrap();
+    assert_eq!(before, thread_before_upgrade(&db));
+    let response: Value =
+        serde_json::from_str(include_str!("../../fixtures/assistant/response.json")).unwrap();
+    let mut send = json!({"kind":"send","id":"thread-a","role":"assistant","messageId":response["id"],"text":"**The opening**","references":refs,
+        "reply":{"runId":"run-1","promptId":"user-a","revision":1,"status":"done","files":[],"response":response}});
+    let mut wrong = send.clone();
+    wrong["reply"]["promptId"] = json!("foreign");
+    assert!(change(&mut db, wrong).is_err());
+    change(&mut db, send.clone()).unwrap();
+    let state = json!({"kind":"setReplyState","id":"thread-a","messageId":"reply-ocean-01","revision":1,"state":{"choices":{"hook":"wave"},"feedback":"helpful"}});
+    change(&mut db, state.clone()).unwrap();
+    change(&mut db, send.clone()).unwrap();
+    for (field, bad) in [
+        ("id", json!("other")),
+        ("revision", json!(2)),
+        ("messageId", json!("user-a")),
+        ("state", json!({"choices":{"hook":"foreign"}})),
+    ] {
+        let mut action = state.clone();
+        action[field] = bad;
+        assert!(change(&mut db, action).is_err());
+    }
+    assert!(
+        update(
+            &mut db,
+            "local",
+            serde_json::from_value(state.clone()).unwrap()
+        )
+        .is_err()
+    );
+    send["messageId"] = json!("answer-2");
+    send["reply"]["response"]["id"] = json!("answer-2");
+    send["reply"]["runId"] = json!("second-run");
+    assert!(change(&mut db, send.clone()).is_err());
+    send["reply"]["revision"] = json!(2);
+    send["reply"]["status"] = json!("interrupted");
+    change(&mut db, send).unwrap();
+    migrate(&mut db, true).unwrap();
+    let turns = thread(&db, "demo", "thread-a").unwrap();
+    assert_eq!(turns[1]["reply"]["response"], response);
+    assert_eq!(turns[1]["replyState"], state["state"]);
+    assert_eq!(turns[2]["replyState"], json!({"choices":{}}));
+    assert_eq!(turns[2]["reply"]["status"], "interrupted");
+    let workspace=change(&mut db,json!({"kind":"saveAsset","assetKind":"Script","id":"selected","chatId":"thread-a","messageId":"answer-2","title":"Opening","content":"The wave"})).unwrap();
+    assert_eq!(
+        serde_json::to_value(workspace).unwrap()["assets"][0]["references"],
+        refs
+    );
+}
+fn thread_before_upgrade(db: &Connection) -> String {
+    db.query_row("SELECT body FROM messages WHERE id='user-a'", [], |r| {
+        r.get(0)
+    })
+    .unwrap()
 }

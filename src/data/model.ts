@@ -47,6 +47,7 @@ export interface Citation extends Reference {
 	startSeconds: number;
 }
 export interface Asset {
+	messageId?: string;
 	media?: {
 		mime:
 			| "image/png"
@@ -134,6 +135,7 @@ export interface Source extends Named {
 	entries: string[];
 }
 export interface Message {
+	editOf?: string;
 	reply?: ReplyRecord;
 	replyState?: ReplyState;
 	stage?: Stage;

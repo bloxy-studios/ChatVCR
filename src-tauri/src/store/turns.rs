@@ -11,6 +11,8 @@ pub(super) enum Mode {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Turn {
+    reply: Option<replies::Reply>,
+    edit_of: Option<String>,
     id: String,
     message_id: String,
     role: String,
@@ -29,10 +31,22 @@ pub struct Turn {
 }
 impl Turn {
     fn body(&self) -> Value {
-        json!({"id":self.message_id,"role":self.role,"text":self.text.trim(),"mode":self.mode,
+        let text = if self.reply.is_some() {
+            self.text.as_str()
+        } else {
+            self.text.trim()
+        };
+        let mut body = json!({"id":self.message_id,"role":self.role,"text":text,"mode":self.mode,
             "project":self.project,"channelId":self.channel_id,"brief":self.brief,
             "references":self.references,"citations":self.citations,
-            "outputIds":self.outputs.iter().map(|o|&o.id).collect::<Vec<_>>()})
+            "outputIds":self.outputs.iter().map(|o|&o.id).collect::<Vec<_>>()});
+        if let Some(reply) = &self.reply {
+            body["reply"] = json!(reply);
+        }
+        if let Some(edit) = &self.edit_of {
+            body["editOf"] = json!(edit);
+        }
+        body
     }
     fn validate(&self, data: &Workspace) -> Result<()> {
         if !valid_id(&self.id)
@@ -40,7 +54,9 @@ impl Turn {
             || !valid_id(&self.message_id)
             || !matches!(self.role.as_str(), "user" | "assistant")
             || self.text.trim().is_empty()
-            || self.text.chars().count() > 32_000
+            || (self.reply.is_none() && self.text.chars().count() > 32_000)
+            || (self.reply.is_some() && (self.role != "assistant" || self.text.len() > 2_200_000))
+            || (self.edit_of.is_some() && self.role != "user")
             || self.references.len() > 32
             || self.outputs.len() > 12
             || self.citations.len() > 32
@@ -157,6 +173,12 @@ impl Workspace {
             };
         }
         turn.validate(self)?;
+        if let Some(edit) = &turn.edit_of {
+            replies::message(db, &turn.id, edit, "user")?;
+        }
+        if let Some(reply) = &turn.reply {
+            reply.register(db, &self.id, &turn.id, &turn.message_id)?;
+        }
         let updated = self.chats.iter().map(|c| c.updated).max().unwrap_or(0) + 1;
         let new = !self.chats.iter().any(|c| c.id == turn.id);
         if new {
