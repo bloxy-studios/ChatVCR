@@ -239,6 +239,16 @@ test("a storyboard named as the input does not add a new storyboard output", () 
 	]);
 	expect(fresh.outputs?.[1].content).toContain("fireflies");
 });
+test("the purpose of storyboarding a named film does not request a script", () => {
+	for (const text of [
+		"Storyboard ‘The Great Escape’ to follow the script",
+		"Storyboard “The Script!” to match the narration",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Storyboard"]);
+	}
+});
 test("combined storyboard and prompt requests generate one new shared sequence", () => {
 	const selection = resolveSelection(demo, [{ id: "asset-4", version: 1 }]);
 	for (const text of [

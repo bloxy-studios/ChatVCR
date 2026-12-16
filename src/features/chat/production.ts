@@ -361,6 +361,13 @@ function outputRequest(text: string) {
 		/“[^”\n]*”|‘[^’\n]*’|"[^"\n]*"|(?<!\w)'[^'\n]*'(?!\w)/g,
 		(title) => "_".repeat(title.length),
 	);
+	// In "Storyboard ‘Title’ to follow the script", the script is a
+	// constraint on the requested storyboard, not the conversion target.
+	const purpose =
+		/^\s*(storyboard|shot\s+list)\s+(?:_+\s+)?to\s+(?:follow|match|reflect|fit|illustrate|accompany|align\s+with)\s+(?:(?:the|my|our|this|that|a|an|existing|attached|saved)\s+)*(?:script|narration|voiceover|voice|character sheet|shot list)\b/i.exec(
+			syntax,
+		);
+	if (purpose) return purpose[1] + text.slice(purpose[0].length);
 	const conversion =
 		/\b(?:turn(?!\s+(?:up|down)\b)|convert|transform)\b[^.!?\n]*?\b(?:into|to)\s+|^\s*(?:storyboard|shot\s+list)\s+(?:_+\s+)?(?:into|to)\s+/i.exec(
 			syntax,
