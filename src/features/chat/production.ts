@@ -31,6 +31,18 @@ const oceanTopic =
 const durationPattern =
 	/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi;
 
+function openingLength(text: string, match: RegExpExecArray): boolean {
+	const after = text.slice(match.index + match[0].length);
+	if (/^\s+cold[ -]open\b/i.test(after)) return true;
+	// In "a cold open for 30 seconds of video" the duration names the video.
+	if (/^\s+(?:of\s+)?(?:video|film|short|reel|episode|clip)\b/i.test(after))
+		return false;
+	const before = text.slice(0, match.index).trimEnd();
+	return /\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
+		before,
+	);
+}
+
 function requestedTiming(text: string, openingOnly: boolean) {
 	const durations = text.matchAll(durationPattern);
 	// A request can specify both the opening length and the whole video length.
@@ -40,10 +52,7 @@ function requestedTiming(text: string, openingOnly: boolean) {
 		const seconds = Math.round(
 			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
 		);
-		if (
-			openingOnly &&
-			/^\s+cold[ -]open\b/i.test(text.slice(match.index + match[0].length))
-		)
+		if (openingOnly && openingLength(text, match))
 			opening = Math.max(1, Math.min(600, seconds));
 		else video ??= seconds;
 		if (!openingOnly) break;

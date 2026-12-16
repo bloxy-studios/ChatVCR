@@ -639,6 +639,37 @@ test("a cold open script names one opening, while separate deliverables stay sep
 	});
 	expect(both.outputs?.map((o) => o.kind)).toEqual(["Script", "Storyboard"]);
 });
+test("lengths after the cold open are independent of the full video duration", () => {
+	const video = answer({
+		...base,
+		mode: "work",
+		text: "Write a 60-second storyboard about fossils.",
+	});
+	const requests: [string, number][] = [
+		[
+			"Write a cold open for a 30-second video. The cold open is 6 seconds long.",
+			30,
+		],
+		["The cold open should last 6 seconds for a 30-second video.", 30],
+		["Write a cold-open script, 6 seconds long.", 60],
+		["Make the cold open 6 seconds.", 60],
+		["Write a cold open for 6 seconds.", 60],
+	];
+	for (const [text, duration] of requests) {
+		const result = answer({ ...base, mode: "work", text, brief: video.brief });
+		expect(result.outputs?.[0].content).toContain("00:00 – 00:06 · Cold open");
+		expect(result.brief?.duration).toBe(duration);
+	}
+	const defaultOpening = answer({
+		...base,
+		mode: "work",
+		text: "Write a cold open for 30 seconds of video.",
+	});
+	expect(defaultOpening.outputs?.[0].content).toContain(
+		"00:00 – 00:10 · Cold open",
+	);
+	expect(defaultOpening.brief?.duration).toBe(30);
+});
 test("short Work scripts fit their shot times at the selected narration pace", () => {
 	for (const { topic, pace } of [
 		{ topic: "fossils", pace: 125 },
