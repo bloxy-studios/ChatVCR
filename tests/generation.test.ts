@@ -116,6 +116,41 @@ test("actual demo adapter remaps the fixture, persists exact app files and carri
 	expect(offline.text).toContain("No creator assistant");
 	expect(offline.reply?.files).toHaveLength(0);
 });
+test("a new Work request after the sample creates the requested storyboard", async () => {
+	const first = await generate({ ...start, service: fast });
+	const context = requestContext(
+		{
+			...request,
+			text: "Continue with a 60-second storyboard about fireflies.",
+		},
+		[prompt, first],
+	);
+	const result = await generate({ ...start, service: fast, request: context });
+	expect(result.brief?.topic).toBe("fireflies");
+	expect(result.outputs?.map((out) => out.kind)).toEqual(["Storyboard"]);
+	expect(result.outputs?.[0].shots?.[4].end).toBe(60);
+	expect(relatedSelection([prompt, first, result])).toBeUndefined();
+});
+
+test("writing a cold open produces an editable script", async () => {
+	const result = await generate({
+		...start,
+		service: fast,
+		request: {
+			...request,
+			text: "Write a cold open for a video about fireflies.",
+		},
+	});
+	expect(result.outputs?.map((out) => out.kind)).toEqual(["Script"]);
+	expect(result.outputs?.[0].content).toContain("fireflies");
+	expect(result.text).not.toContain("before the title");
+	const standalone = await demoService.reply(
+		{ ...request, text: "Write me a cold open." },
+		start.signal,
+	);
+	expect(standalone.outputs?.map((out) => out.kind)).toEqual(["Script"]);
+});
+
 test("offline table and voice follow-ups use the last displayed plan", async () => {
 	const first = await generate({ ...start, service: fast });
 	const next = (text: string) =>

@@ -17,7 +17,7 @@ import type { Reply, Request } from "./assistant";
 
 export { clock, interval } from "../../data/storyboard";
 const formats: [AssetKind, string, RegExp][] = [
-	["Script", "Script", /\bscript\b|narration/i],
+	["Script", "Script", /\bscript\b|narration|\bcold open\b/i],
 	["Character", "Character sheet", /character|model sheet/i],
 	["Voice", "Narrator direction", /narrator|voice|sound|delivery/i],
 	["Storyboard", "Storyboard", /storyboard|shot list/i],

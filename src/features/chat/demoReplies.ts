@@ -72,33 +72,50 @@ async function* sampleStream(
 	}
 }
 
+// Only explicit demo commands and complete follow-ups opt into a sample.
+// The composer can append an offered suggestion on its own line.
+function exampleFor({ text, selection }: ProviderRequest) {
+	if (
+		/^(?:what(?:['’]s| is)|define|explain) (?:a )?cold open[.?!]?$/i.test(text)
+	)
+		return "definition";
+	if (/^\/table$/i.test(text)) return "table";
+	if (/^\/markdown$/i.test(text)) return "markdown";
+	if (/^\/media$/i.test(text)) return "media";
+	if (!selection) return;
+	if (/(?:^|\n)give Maya a quieter voice[.?!]?$/i.test(text)) return "voice";
+	const next = /(?:^|\n)(?:write the )?next (\d+) seconds[.?!]?$/i.exec(text);
+	if (next) return Math.min(590, Math.max(3, Number(next[1])));
+	if (
+		/^continue(?: (?:with |from )?(?:the )?selected opening)?[.?!]?$/i.test(
+			text,
+		)
+	)
+		return 35;
+}
+
 async function* localParts(
+	example: NonNullable<ReturnType<typeof exampleFor>>,
 	request: ProviderRequest,
 	signal: AbortSignal,
 	delay: number,
 ): AsyncGenerator<ProviderPart> {
-	const { text, selection } = request;
-	if (/\bcold open\b/i.test(text)) {
+	const { selection } = request;
+	if (example === "definition") {
 		yield "A **cold open** starts with a scene or question before the title or introduction. ";
 		await pause(delay, signal);
 		yield "Show the surprising moment first, then give viewers the context.";
 		return;
 	}
-	if (
-		selection &&
-		/next \d+ seconds|quieter voice|continue|selected opening/i.test(text)
-	) {
+	if (selection && (example === "voice" || typeof example === "number")) {
 		const wave = selection.selected.some((s) => s.optionId === "wave");
 		yield "**" + selection.label + "** · ";
 		await pause(delay, signal);
-		if (/quieter voice/i.test(text)) {
+		if (example === "voice") {
 			yield "Keep Maya close to the microphone. Leave a breath before the first line and let the surf fill each pause.";
 			return;
 		}
-		const duration = Math.min(
-			590,
-			Math.max(3, Number(text.match(/next (\d+)/i)?.[1] ?? 35)),
-		);
+		const duration = example;
 		const end = 10000 + duration * 1000;
 		const cut = 10000 + Math.round(duration * 0.4) * 1000;
 		yield "Keep the movement from the last frame and reveal why the water lights up.";
@@ -133,7 +150,7 @@ async function* localParts(
 		};
 		return;
 	}
-	if (/^\/table\b/i.test(text)) {
+	if (example === "table") {
 		yield "## Compare the cuts\n\nSelect a row or copy the table to a spreadsheet.";
 		const shots = selection?.plan?.shots;
 		yield {
@@ -154,7 +171,7 @@ async function* localParts(
 		};
 		return;
 	}
-	if (/^\/markdown\b/i.test(text)) {
+	if (example === "markdown") {
 		yield "## Production notes\n\n**Keep it brief.** Try *one* detail, ~~two~~.\n\n1. Open on motion.\n   - [x] Pick a frame.\n   - [ ] Record room tone.\n\n> Check the light.  \n> Hold for a beat.\n\n---\n\nUse the ";
 		await pause(delay, signal);
 		yield "inline `cut`" +
@@ -193,15 +210,13 @@ export function replay(
 			durationMs: 10000,
 		};
 	}
-	if (
-		/\bcold open\b|^\/(?:markdown|table|media)\b/i.test(request.text) ||
-		(request.selection &&
-			/next \d+ seconds|quieter voice|continue|selected opening/i.test(
-				request.text,
-			))
-	)
+	const example = exampleFor(request);
+	if (example !== undefined)
 		return {
-			events: normalizeProviderEvent(ids, localParts(request, signal, delay)),
+			events: normalizeProviderEvent(
+				ids,
+				localParts(example, request, signal, delay),
+			),
 			files: [],
 		};
 }

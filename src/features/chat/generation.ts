@@ -91,6 +91,8 @@ export function relatedSelection(history: Message[]) {
 					(b) => b.type !== "choice" && b.type !== "suggestions",
 				),
 			};
+		// A subsequent Work brief supersedes earlier opening decisions.
+		if (history[i].brief) return;
 	}
 }
 export function requestContext(

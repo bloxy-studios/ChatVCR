@@ -182,7 +182,7 @@ function analyze(request: Request): Reply {
 export function answer(request: Request): Reply {
 	const prompt = request.text;
 	if (
-		!/video|short|script|idea|narrat|voice|character|hook|story|photo|shot|prompt|film|title|channel|scene|transcript|clip|intro|first|opening|audience|pace|pacing|thumbnail|payoff|viral|camera|retention|click.through|\bctr\b|reel|packag|angle|sound|animation|image|youtube|beats?|second|draft|reference|compar|tone|edit|visual|footage|mention|quote|rhythm/i.test(
+		!/video|short|script|idea|narrat|voice|character|hook|story|photo|shot|prompt|film|title|channel|scene|transcript|clip|intro|first|opening|cold open|audience|pace|pacing|thumbnail|payoff|viral|camera|retention|click.through|\bctr\b|reel|packag|angle|sound|animation|image|youtube|beats?|second|draft|reference|compar|tone|edit|visual|footage|mention|quote|rhythm/i.test(
 			prompt,
 		) &&
 		!request.brief
