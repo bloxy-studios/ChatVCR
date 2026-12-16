@@ -125,6 +125,15 @@ test("aspect ratios at the start of a shot direction stay in the action", () => 
 	}
 });
 test("a damaged final range cannot merge the last shot into its predecessor", () => {
+	for (const header of [
+		"00:37 – 45",
+		"00:37 – 45 · B",
+		"00:37 –",
+		"37 – 45 · B",
+	]) {
+		const edited = "00:00 – 00:37 · A\nWave.\n\n" + header + "\nSand.";
+		expect(readStoryboard(edited).error).toContain("time range");
+	}
 	const { content, shots } = demo.assets[3];
 	const original = editableStoryboard(content, shots);
 	for (const range of [
