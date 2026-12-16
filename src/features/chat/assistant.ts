@@ -80,6 +80,7 @@ export interface Request extends ReturnType<typeof resolveSelection> {
 	threadId: string;
 	project?: string;
 	brief?: Brief;
+	previousOpening?: number;
 	previousStoryboard?: Reference;
 }
 export interface Reply {

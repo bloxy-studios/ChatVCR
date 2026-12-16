@@ -620,6 +620,26 @@ function workIntent(text: string) {
 	return { kinds, requestedTopic, convertShots, openingOnly };
 }
 
+// Use the prompt paired with the displayed Work revision, even in old chats
+// whose brief stores only the total duration. Skip intervening prose replies.
+export function previousOpening(
+	messages: Message[],
+	topic: string,
+): number | undefined {
+	for (let i = messages.length - 1; i > 0; i--) {
+		const { brief } = messages[i];
+		if (!brief) continue;
+		const prompt = messages[i - 1];
+		if (brief.topic !== topic || prompt.role !== "user" || !prompt.text) return;
+		const timing = requestedTiming(
+			prompt.text,
+			workIntent(prompt.text).openingOnly,
+		);
+		if (timing.standalone) return Math.min(timing.standalone, brief.duration);
+		return timing.firstCut;
+	}
+}
+
 // Only the last successful Work turn owns the thread brief. Its references
 // alone cannot distinguish a conversion from a new package with a board attached.
 export function previousStoryboard(
@@ -689,7 +709,12 @@ export function compose(request: Request): Reply {
 		};
 	}
 	const ocean = oceanTopic.test(brief.topic);
-	const shots = sequence(brief, ocean, board?.shots, timing.firstCut);
+	const firstCut =
+		timing.firstCut ??
+		(brief.topic === request.brief?.topic
+			? request.previousOpening
+			: undefined);
+	const shots = sequence(brief, ocean, board?.shots, firstCut);
 	const outputs: Output[] = kinds.map(([kind, name]) => ({
 		id: crypto.randomUUID(),
 		name,

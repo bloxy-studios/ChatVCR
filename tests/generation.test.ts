@@ -4,6 +4,7 @@ import refs from "../fixtures/assistant/references.json";
 import { demo } from "../src/data/preview";
 import type { Message } from "../src/data/model";
 import {
+	answer,
 	resolveSelection,
 	demoService,
 	unconfiguredService,
@@ -145,6 +146,36 @@ test("cold open definitions stream as prose without creating a Work brief or scr
 		expect(result.brief).toBeUndefined();
 		expect(result.outputs).toBeUndefined();
 	}
+});
+test("a full script follows the drafted opening unless the creator changes its length or topic", () => {
+	const text =
+		"Write a 6-second cold open for 45 seconds of footage about fossils.";
+	const first = answer({ ...request, text });
+	const history: Message[] = [
+		{ ...prompt, text },
+		{ id: "opening", role: "assistant", ...first },
+	];
+	function follow(text: string) {
+		return answer(
+			requestContext({ ...request, text, brief: first.brief }, history),
+		);
+	}
+	const full = follow(
+		"Write a full 30-second script and storyboard around that cold open.",
+	);
+	expect(full.brief?.topic).toBe("fossils");
+	expect(full.outputs?.[0].content).toContain("00:00 – 00:06 · Hook");
+	const shots = full.outputs?.[1].shots ?? [];
+	expect(shots[0].end).toBe(6);
+	for (const [index, shot] of shots.entries())
+		expect(shot.start).toBe(shots[index - 1]?.end ?? 0);
+	expect(shots[shots.length - 1].end).toBe(30);
+	expect(
+		follow("Write a 30-second script with a 4-second cold open.").text,
+	).toContain("00:00 – 00:04 · Hook");
+	expect(follow("Write a 30-second script about fireflies.").text).toContain(
+		"00:00 – 00:02 · Hook",
+	);
 });
 test("writing a cold open produces an editable script", async () => {
 	const result = await generate({

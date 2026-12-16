@@ -15,6 +15,7 @@ import {
 } from "../../data/reply/stream";
 import type { Message, Output, Workspace } from "../../data/model";
 import type { ChatService, Request, Reply } from "./assistant";
+import { previousOpening } from "./production";
 
 const policy = [
 	"You are ChatVCR’s creative assistant for YouTube creators. Answer the question first. In Chat, explain and compare using available evidence. In Work, make original editable material.",
@@ -115,6 +116,10 @@ export function requestContext(
 ): ProviderRequest {
 	return {
 		...request,
+		previousOpening:
+			request.mode === "work" && request.brief
+				? previousOpening(history, request.brief.topic)
+				: undefined,
 		availableBlocks,
 		policy,
 		selection: relatedSelection(history),

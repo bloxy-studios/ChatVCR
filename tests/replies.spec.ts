@@ -568,6 +568,7 @@ test("asking for a definition between drafts preserves the opening and full vide
 	await send(page, "Now write the full script.");
 	await expect(drafts).toHaveCount(2);
 	await expect(turns.last()).toContainText("fossils · 30 seconds");
+	await expect(turns.last()).toContainText("00:00 – 00:06 · Hook");
 	await expect(turns.last()).toContainText("00:30 · Loop");
 	await drafts.first().click();
 	await expect(page.getByLabel("Edit draft")).toHaveValue(
@@ -588,6 +589,14 @@ test("a full script can build on a six-second opening for 30 seconds of footage"
 	await expect(page.locator(".rich").first()).toContainText(
 		"00:00 – 00:06 · Cold open",
 	);
+	await page.reload();
+	await button(page, "Recents").click();
+	await page
+		.locator("nav")
+		.getByText(/Write a 6-second cold open/)
+		.first()
+		.click();
+	await expect(drafts).toHaveCount(1);
 	await send(
 		page,
 		"Write a full script for a cold open, two scenes, and a payoff.",
@@ -595,7 +604,7 @@ test("a full script can build on a six-second opening for 30 seconds of footage"
 	await expect(drafts).toHaveCount(2);
 	await drafts.last().click();
 	await expect(page.getByLabel("Edit draft")).toHaveValue(
-		/· Setup[\s\S]*· Discovery[\s\S]*· Payoff[\s\S]*00:30 · Loop/,
+		/00:00 – 00:06 · Hook[\s\S]*00:06 – .*· Setup[\s\S]*· Discovery[\s\S]*· Payoff[\s\S]*00:30 · Loop/,
 	);
 });
 
