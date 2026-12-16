@@ -8,6 +8,8 @@ export const icons = [
 	"Filter",
 	"Search",
 	"SquarePen",
+	"SquarePlay",
+	"Link",
 	"BotCloud",
 	"BotSquare",
 	"Copy",

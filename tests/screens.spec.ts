@@ -23,8 +23,8 @@ async function checkBounds(
 }
 test("Work home and Recents", async ({ page }) => {
 	await page.goto("/");
-	await expect(page.getByText("What should we work on?")).toBeVisible();
-	await expect(page.getByText("Plan Shorts Studio App")).toHaveCount(0);
+	await expect(page.getByText("What are we creating today?")).toBeVisible();
+	await expect(page.getByText("Why the ocean glows")).toHaveCount(0);
 	expect(
 		await page.evaluate(
 			() => matchMedia("(prefers-reduced-motion:reduce)").matches,
@@ -39,7 +39,7 @@ test("Work home and Recents", async ({ page }) => {
 	});
 	await capture(page, "01-home");
 	await page.getByRole("button", { name: "Recents", exact: true }).click();
-	await expect(page.getByText("Plan Shorts Studio App")).toBeVisible();
+	await expect(page.getByText("Why the ocean glows")).toBeVisible();
 	await capture(page, "02-recents");
 });
 test("Create a section and move a chat", async ({ page }) => {
@@ -54,7 +54,7 @@ test("Create a section and move a chat", async ({ page }) => {
 	await page.getByText("Video ideas", { exact: true }).click();
 	await page.getByRole("button", { name: "Create", exact: true }).click();
 	await expect(page.getByText("No chats yet")).toBeVisible();
-	const row = page.locator('[data-chat="demo-01"]');
+	const row = page.locator('[data-chat="chat-1"]');
 	await row.hover();
 	await row.getByLabel("More options").click();
 	await page.getByText("Move to section").hover();
@@ -68,11 +68,11 @@ test("Create a section and move a chat", async ({ page }) => {
 	await expect(row).toBeVisible();
 
 	await recents.click();
-	await row.getByText("Plan Shorts Studio App").click();
-	await expect(page.getByText("What font")).toBeVisible();
+	await row.getByText("Why the ocean glows").click();
+	await expect(page.getByText("How should the voice sound?")).toBeVisible();
 	await page.locator(".comparison").evaluate((el) => {
 		const view = el.closest(".history");
-		if (view) view.scrollTop += el.getBoundingClientRect().top - 603;
+		if (view) view.scrollTop += el.getBoundingClientRect().top - 600;
 	});
 	await page.getByLabel("Tasks", { exact: true }).click();
 	await expect(page.locator(".tasks .type")).toHaveCount(6);
@@ -95,12 +95,12 @@ test("Create a section and move a chat", async ({ page }) => {
 	await capture(page, "tasks-expanded");
 	await page.locator(".tasks .more").click();
 	await expect(page.locator(".tasks .type")).toHaveCount(6);
-	await page.getByText("Web search", { exact: true }).click();
-	await expect(page.getByText("Inter typeface")).toBeVisible();
+	await page.getByText("Transcripts", { exact: true }).click();
+	await expect(page.getByText("After dark on the reef")).toBeVisible();
 	await capture(page, "sources");
 	await page.keyboard.press("Escape");
 	await page.getByLabel("Jump to latest").click();
-	await expect(page.getByText("Download Inter")).toBeInViewport();
+	await expect(page.getByText("Open voice direction")).toBeInViewport();
 	await capture(page, "conversation");
 	await page.locator(".history").evaluate((el) => (el.scrollTop = 0));
 	await page.getByText("Show more", { exact: true }).click();
@@ -112,7 +112,7 @@ test("Workspace follows navigation, preserves draft and closes with its last tab
 	await page.goto("/");
 	await page.getByText("Recents", { exact: true }).click();
 	await page.getByLabel("Open workspace").click();
-	await expect(page.getByText("OpenAI Dev…")).toBeVisible();
+	await expect(page.getByText("Voiceover")).toBeVisible();
 	await checkBounds(page, "main", { width: 500 });
 	await checkBounds(page, ".composer", {
 		x: 288,
@@ -124,9 +124,9 @@ test("Workspace follows navigation, preserves draft and closes with its last tab
 	await capture(page, "05-new-chat-split");
 	const input = page.getByLabel("Message", { exact: true });
 	await input.fill("keep my draft");
-	await page.getByText("Plan Shorts Studio App").click();
+	await page.getByText("Why the ocean glows").click();
 	await expect(page.getByText("Side chat", { exact: true })).toBeVisible();
-	await expect(page.getByText("Download Inter")).toBeInViewport();
+	await expect(page.getByText("Open voice direction")).toBeInViewport();
 	await checkBounds(page, ".transcript", { x: 288, width: 446 });
 	await checkBounds(page, ".composer", { x: 277, width: 468, y: 935 });
 	await capture(page, "06-conversation-split");
@@ -138,9 +138,11 @@ test("Workspace follows navigation, preserves draft and closes with its last tab
 	await expect(page.locator("aside")).toBeHidden();
 	await capture(page, "collapsed");
 	await page.getByLabel("Show sidebar").click();
-	await page.getByText("New chat", { exact: true }).first().click();
+	await page.getByLabel("Back", { exact: true }).click();
 	await expect(input).toHaveValue("keep my draft");
-	await page.getByPlaceholder("Search files or enter a URL").fill("blueprint");
+	await page
+		.getByPlaceholder("Search your library or paste a YouTube link")
+		.fill("Thumbnail_A.png");
 	await expect(page.locator(".workspace .file")).toHaveCount(1);
 	await capture(page, "workspace-files");
 	await page.getByLabel("New tab", { exact: true }).click();

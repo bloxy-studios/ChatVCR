@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Icon, Tool } from "../../ui/Icon";
+import { useResources } from "../library/Creator";
+import { available } from "../../data/model";
 import { Float } from "../../ui/Float";
 import { Dialog } from "../../ui/Dialog";
 import { Comparison } from "../chat/Message";
@@ -43,6 +45,17 @@ function SourceGroup({
 }) {
 	const [open, setOpen] = useState(false);
 	const { name, entries } = source;
+	const { data } = useResources();
+	function label(id: string) {
+		const channel = data.channels.find((c) => c.id === id);
+		const asset = data.assets.find((a) => a.id === id);
+		const removed = asset
+			? !available(data, asset)
+			: channel && !channel.linked;
+		return (
+			(asset?.title ?? channel?.title ?? id) + (removed ? " · Unavailable" : "")
+		);
+	}
 	return (
 		<>
 			<button
@@ -55,9 +68,13 @@ function SourceGroup({
 					name={
 						name === "Web search"
 							? "Globe"
-							: name === "Library"
-								? "Copy"
-								: "Paperclip"
+							: name === "Channels"
+								? "SquarePlay"
+								: name === "Transcripts"
+									? "FileText"
+									: name === "Library"
+										? "Copy"
+										: "Paperclip"
 					}
 				/>
 				{name}
@@ -74,7 +91,7 @@ function SourceGroup({
 									key={value}
 									onClick={() => preview(value)}
 								>
-									{value}
+									{label(value)}
 								</button>
 							))
 						: "No sources yet"}
@@ -98,9 +115,13 @@ interface ButtonProps {
 export function TasksButton({ chat, comparison, notify }: ButtonProps) {
 	const [anchor, setAnchor] = useState<HTMLElement>();
 	const [art, setArt] = useState(false);
+	const { openOutput } = useResources();
 	function preview(output: Output) {
 		if (comparison && output.preview === "comparison") setArt(true);
-		else notify(`Example file · ${output.name}`);
+		else if (output.kind) {
+			setAnchor(undefined);
+			openOutput(output);
+		} else notify(`Example file · ${output.name}`);
 	}
 	return (
 		<>
@@ -130,6 +151,11 @@ export function TasksButton({ chat, comparison, notify }: ButtonProps) {
 function Tasks({ anchor, close, chat, preview, notify }: TaskProps) {
 	const [all, setAll] = useState(false);
 	const outputs = chat?.outputs ?? [];
+	const resources = useResources();
+	function returnToTasks() {
+		anchor.focus({ preventScroll: true });
+		close();
+	}
 	return (
 		<Float
 			anchor={anchor}
@@ -161,14 +187,28 @@ function Tasks({ anchor, close, chat, preview, notify }: TaskProps) {
 			<div className="bar">
 				Sources
 				<span className="spacer" />
-				<Tool icon="Plus" label="Add source" />
+				<Tool
+					icon="Plus"
+					label="Add source"
+					onClick={() => {
+						returnToTasks();
+						resources.browse("Library");
+					}}
+				/>
 			</div>
 			{chat?.sources.length ? (
 				chat.sources.map((source) => (
 					<SourceGroup
 						source={source}
 						key={source.id}
-						preview={(name) => notify(`Example source · ${name}`)}
+						preview={(name) => {
+							if (source.name === "Web search")
+								notify(`Example source · ${name}`);
+							else {
+								if (source.name === "Channels") returnToTasks();
+								resources.preview(name);
+							}
+						}}
 					/>
 				))
 			) : (

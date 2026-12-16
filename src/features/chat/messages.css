@@ -208,14 +208,14 @@ tbody tr:last-child td {
 	border: 1px solid var(--border-control);
 }
 @container (max-width: 650px) {
+	.transcript {
+		padding-bottom: min(103px, 10vh);
+	}
 	.bubble {
 		max-width: min(380px, 88%);
 	}
 	[data-message]:has(.attachment) + [data-message] {
 		margin-top: 42px;
-	}
-	.attachment + .attachment {
-		margin-top: 48px;
 	}
 	header.thread {
 		border-bottom: 1px solid var(--line);
@@ -223,4 +223,34 @@ tbody tr:last-child td {
 }
 body:has(.tasks) .jump {
 	visibility: hidden;
+}
+
+.citations {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.citations .citation {
+	margin: 0;
+	font: var(--control);
+	min-height: 28px;
+	white-space: normal;
+	text-align: left;
+}
+.mode-note {
+	display: block;
+	color: var(--muted);
+	font: var(--control);
+	margin-bottom: 6px;
+}
+.mode-note:has(+ .bubble) {
+	text-align: right;
+}
+.header.thread .title,
+.title {
+	min-width: 0;
+	overflow: hidden;
+}
+.title .truncate {
+	min-width: 0;
 }

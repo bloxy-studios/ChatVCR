@@ -1,11 +1,14 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import { Tool } from "./Icon";
+import { Tool, Icon } from "./Icon";
+import type { IconName } from "./icons";
 export function Dialog({
 	title,
+	icon,
 	close,
 	children,
 }: {
 	title: string;
+	icon?: IconName;
 	close: () => void;
 	children: ReactNode;
 }) {
@@ -30,7 +33,14 @@ export function Dialog({
 		>
 			<div className="dialog-body">
 				<div className="bar">
-					<h2>{title}</h2>
+					{icon ? (
+						<span className="asset-type">
+							<Icon name={icon} />
+							{title}
+						</span>
+					) : (
+						<h2>{title}</h2>
+					)}
 					<div className="spacer" />
 					<Tool icon="X" label="Close" onClick={close} />
 				</div>

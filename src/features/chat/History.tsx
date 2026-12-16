@@ -22,8 +22,11 @@ export function History({ id, messages, positions, notify, pending }: Props) {
 	useLayoutEffect(() => {
 		const view = ref.current;
 		if (!view) return;
+		// WebKit can scroll a previously hidden pane before its resize callback.
+		// Keep the last visible anchor until the pane has been restored.
+		let visible = false;
 		function remember() {
-			if (!view || !view.clientHeight) return;
+			if (!view || !visible || !view.clientHeight) return;
 			const bottom = view.scrollHeight - view.scrollTop - view.clientHeight < 4;
 			const top = view.getBoundingClientRect().top;
 			const row = Array.from(
@@ -37,7 +40,9 @@ export function History({ id, messages, positions, notify, pending }: Props) {
 			setJump(!bottom);
 		}
 		function restore() {
-			if (!view || !view.clientHeight) return;
+			if (!view) return;
+			visible = view.clientHeight > 0;
+			if (!visible) return;
 			const anchor = positions.get(id);
 			if (!anchor || anchor.bottom) view.scrollTop = view.scrollHeight;
 			else {
@@ -72,7 +77,7 @@ export function History({ id, messages, positions, notify, pending }: Props) {
 					{!count && <p className="detail">No messages yet</p>}
 					{pending && (
 						<p className="detail" role="status">
-							Preparing demo response…
+							Preparing response…
 						</p>
 					)}
 				</section>

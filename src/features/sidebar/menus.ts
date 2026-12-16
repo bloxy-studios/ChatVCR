@@ -3,15 +3,15 @@ import type { Item } from "../../ui/Float";
 import type { IconName } from "../../ui/icons";
 type Option = [string, IconName, boolean?];
 const filters: Option[] = [
-	["ChatVCR", "Clapperboard"],
-	["Codex", "BotSquare"],
-	["Pages", "FileText", true],
-	["Slides", "GalleryVerticalEnd"],
-	["Sheets", "Table"],
+	["Chat", "MessagePlus"],
+	["Work", "Clapperboard"],
+	["Scripts", "FileText", true],
+	["Storyboards", "GalleryVerticalEnd"],
+	["Voiceovers", "AudioLines"],
 	["Other files", "Paperclip"],
 	["Project chats", "Folder", true],
-	["Chats from your dot", "BotCloud"],
-	["Scheduled runs", "CalendarCheck"],
+	["Channel research", "SquarePlay"],
+	["Saved drafts", "History"],
 ];
 export function preferences(
 	p: Preferences,
@@ -45,7 +45,7 @@ export function preferences(
 			icon: "PanelLeft",
 			items: options("group", [
 				["By project", "Folder"],
-				["By connection", "Monitor"],
+				["By channel", "Monitor"],
 				["In one list", "List"],
 			]),
 		},
@@ -107,7 +107,7 @@ export function actions(
 	];
 }
 export const account: Item[] = [
-	{ label: "Show Pet", icon: "BotDroplet", hint: "⌥Space" },
+	{ label: "Creator profile", icon: "CircleUser" },
 	{ label: "Add teammates", icon: "UsersPlus" },
 	{ label: "Workspace settings", icon: "Building" },
 	{ label: "Personalization", icon: "Compass" },

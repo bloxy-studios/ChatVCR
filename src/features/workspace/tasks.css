@@ -1,7 +1,7 @@
 .tasks {
 	background: var(--surface-segment);
 	border-radius: 18px;
-	padding: 8px 12px 11px;
+	padding: 8px 12px 9px;
 	color: var(--text-body);
 	max-height: calc(100vh - 59px);
 }

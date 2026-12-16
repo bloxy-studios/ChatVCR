@@ -1,0 +1,128 @@
+import { expect, test } from "bun:test";
+import {
+	demo,
+	reducePreview,
+	upgrade,
+	type Preview,
+} from "../src/data/preview";
+import { available, visibleChats } from "../src/data/model";
+const initial: Preview = { data: demo, threads: {} };
+test("v1 preview preserves old chats and never seeds the normal workspace", () => {
+	const legacy = {
+		...demo,
+		channels: undefined,
+		assets: undefined,
+		chats: [{ ...demo.chats[0], id: "old", title: "Personal" }],
+		preferences: {
+			...demo.preferences,
+			group: "By connection",
+			hidden: ["Pages", "Projects"],
+		},
+	};
+	const updated = upgrade({
+		data: legacy,
+		threads: { old: [{ id: "one", text: "old text", role: "user" }] },
+	});
+	expect(updated.threads.old[0].text).toBe("old text");
+	expect(updated.data.preferences.hidden).toEqual(["Projects"]);
+	expect(updated.data.preferences.group).toBe("By channel");
+	expect(updated.data.chats[0].title).toBe("Personal");
+	expect(upgrade(updated)).toEqual(updated);
+	expect(
+		upgrade({ data: { ...legacy, id: "local" }, threads: {} }).data.assets,
+	).toHaveLength(0);
+});
+test("sync state ignores stale completions, unlink keeps authored work and independent copies", () => {
+	const id = "channel-4";
+	const linked = reducePreview(initial, { kind: "link", id, token: "first" });
+	expect(() =>
+		reducePreview(linked, { kind: "link", id, token: "duplicate" }),
+	).toThrow();
+	const tick = { kind: "advance", id, token: "first", cursor: 0 } as const;
+	const syncing = reducePreview(linked, tick);
+	const removed = reducePreview(syncing, { kind: "unlink", id });
+	expect(() => reducePreview(removed, tick)).toThrow();
+	const saved = reducePreview(removed, { kind: "keep", id: "asset-5" });
+	const archived = reducePreview(saved, { kind: "unlink", id: "channel-1" });
+	expect(available(archived.data, demo.assets[4])).toBe(true);
+	expect(available(archived.data, demo.assets[7])).toBe(false);
+	expect(archived.data.chats).toEqual(demo.chats);
+});
+test("save immutable revisions and keep the correct origin in filters", () => {
+	const revision = {
+		kind: "saveAsset",
+		id: "voice-two",
+		assetKind: "Voice",
+		title: "Narrator revised",
+		content: "Slower",
+		parentId: "asset-3",
+	} as const;
+	const second = reducePreview(initial, revision);
+	const third = reducePreview(second, { ...revision, id: "voice-three" });
+	expect(third.data.assets[0]).toMatchObject({
+		version: 3,
+		chatId: "chat-5",
+		content: "Slower",
+	});
+	expect(third.data.assets[4].content).toStartWith("Warm");
+	expect(() => reducePreview(third, revision)).toThrow();
+	const filtered = reducePreview(third, {
+		kind: "preferences",
+		value: { ...demo.preferences, hidden: ["Saved drafts"] },
+	});
+	expect(
+		visibleChats(filtered.data, "recents").some((c) => c.id === "chat-5"),
+	).toBe(false);
+});
+test("saving a storyboard preview preserves its five structured shots", () => {
+	const saved = reducePreview(initial, {
+		kind: "saveAsset",
+		id: "edited-board",
+		chatId: "chat-1",
+		outputId: "output-4",
+		assetKind: "Storyboard",
+		title: "Revised storyboard",
+		content: "Updated storyboard notes",
+	});
+	expect(saved.data.assets[0].shots).toHaveLength(5);
+	expect(saved.data.assets[0].shots).toEqual(demo.assets[3].shots);
+});
+test("stored turn retains its versions, exact moment and output links", () => {
+	const references = [{ id: "asset-5", version: 1 }];
+	const send = {
+		kind: "send",
+		id: "draft",
+		messageId: "one",
+		mode: "chat",
+		role: "user",
+		text: "Show me",
+		references,
+		channelId: "channel-1",
+	} as const;
+	const sent = reducePreview(initial, send);
+	expect(() =>
+		reducePreview(initial, {
+			...send,
+			references: [{ id: "asset-5", version: 2 }],
+		}),
+	).toThrow();
+	const answer = {
+		...send,
+		messageId: "answer",
+		role: "assistant",
+		text: "Here",
+		citations: [{ ...references[0], startSeconds: 3 }],
+	} as const;
+	const result = reducePreview(sent, answer);
+	expect(result.threads.draft[1].citations).toEqual([...answer.citations]);
+	expect(result.data.chats[12].sources.map((s) => s.name)).toEqual([
+		"Channels",
+		"Transcripts",
+	]);
+	expect(() =>
+		reducePreview(sent, {
+			...answer,
+			citations: [{ ...references[0], startSeconds: 1 }],
+		}),
+	).toThrow();
+});

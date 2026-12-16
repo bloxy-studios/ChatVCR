@@ -1,6 +1,6 @@
 # ChatVCR
 
-ChatVCR is a local desktop workspace built with Tauri v2, React, TypeScript and Rust. SQLite stores the workspace and conversations on this Mac. The example reply runs locally without an API key. The model selector, external apps, account services, voice, sharing and sample documents are preview controls.
+ChatVCR is a local desktop workspace for studying video references and drafting production material. It uses Tauri v2, React, TypeScript, Rust and SQLite. The normal profile opens an empty workspace and saves chats and Library drafts locally. YouTube import and assistant replies show setup messages when a provider is unavailable. Voice playback, account services, sharing and external integrations are preview controls.
 
 ## Run on macOS
 
@@ -14,7 +14,21 @@ bun install --frozen-lockfile
 bun run tauri dev
 ```
 
-The development and debug builds open a demo profile. Expand **Recents**, use its sliders to create **Video ideas**, then hover **Plan Shorts Studio App** and choose **More options → Move to section → Video ideas**. Open the chat and use **Tasks** for outputs and sources or **Open workspace** for tabs. Manual order supports Option + Up/Down on focused chat titles. Enter sends a message and Shift + Enter inserts a line break.
+## Try the offline creator demo
+
+Quit the app and run the following command. This opt-in debug profile uses fictional channels, two timestamped excerpts, simulated import progress and deterministic replies. It works without network access or API keys.
+
+```sh
+CHATVCR_PROFILE=demo bun run tauri dev
+```
+
+1. Open **Channels → Tide Notes → Ask in Chat**. Choose **Compare the hooks in my saved videos**, press Enter and open both 00:00 citations.
+2. Switch **ChatVCR Chat** to **ChatVCR Work** in the composer. Ask for a 45-second vertical Short. Open **Storyboard**, then edit **Narrator direction** and choose **Save to Library**.
+3. Quit with Command + Q and restart with the same command. In **Library → Voice**, open the saved draft to revisit the original conversation or choose **Use in Work** to reuse it.
+
+For the supplied conversation, expand **Recents → Why the ocean glows**. **Tasks** lists its outputs and sources. The sidebar sliders open organizational preferences and section creation. Option + Up/Down moves a focused chat in manual order. Shift + Enter inserts a line break.
+
+## Build for Intel macOS
 
 Quit the development app before building. To build and launch a standalone Intel debug app on an Intel Mac, run the following.
 
@@ -24,13 +38,19 @@ bun run tauri build --debug --target x86_64-apple-darwin --bundles app
 open src-tauri/target/x86_64-apple-darwin/debug/bundle/macos/ChatVCR.app
 ```
 
-The same build command cross-compiles on Apple Silicon. For the host architecture use `bun run tauri build --debug --bundles app`. To verify on Intel hardware, move a chat and send a message, quit with Command + Q, reopen the bundle, then check the section and message history.
+The same build command cross-compiles on Apple Silicon. For the host architecture use `bun run tauri build --debug --bundles app`. To open the Intel bundle with the offline demo, quit the current instance and launch its executable from Terminal.
+
+```sh
+CHATVCR_PROFILE=demo src-tauri/target/x86_64-apple-darwin/debug/bundle/macos/ChatVCR.app/Contents/MacOS/chatvcr
+```
 
 ## Local profiles
 
-The app stores `demo.sqlite3` and `local.sqlite3` under `~/Library/Application Support/com.codewithabdul.chatvcr/`. Each database initializes once. Use `CHATVCR_PROFILE=local bun run tauri dev` for the separate empty profile used by release builds. A temporary chat lasts until you leave it. Drafts, tabs and navigation are session state.
+The app stores `local.sqlite3` and `demo.sqlite3` under `~/Library/Application Support/com.codewithabdul.chatvcr/`. Release builds always use the local profile. Temporary chats, unsent composer text, unsaved edits, tabs and navigation last only for the session. Save a draft to Library to keep a revision and its origin across restarts.
 
-To reset the demo, quit all ChatVCR processes and move the demo database to a new backup folder. The next debug launch seeds a fresh demo.
+The first launch on a version 1 database upgrades it in a single transaction. Version 2 adds channel and asset tables and preserves existing message IDs, projects, chats, sections, edits and compatible preferences. It maps **By connection** to **By channel**. Only the demo profile receives the new sample records, so an upgraded demo can also contain earlier examples.
+
+For a fresh demo, quit all ChatVCR processes and move the existing demo database to a backup folder. The next launch with `CHATVCR_PROFILE=demo` seeds a fresh demo.
 
 ```sh
 dir="$HOME/Library/Application Support/com.codewithabdul.chatvcr"
@@ -39,7 +59,7 @@ backup=$(mktemp -d "$dir/demo-backup.XXXXXX") && mv "$dir/demo.sqlite3" "$backup
 
 ## Checks
 
-The UI suite uses Google Chrome, starts Vite on port 1420 and writes captures to `test-results/`. The Vite development preview uses isolated browser storage. Native builds use Tauri commands for all database operations.
+The UI suite uses Google Chrome, starts Vite on port 1420 and writes captures to `test-results/`. The Vite development preview uses the demo fixtures in isolated browser storage. Native builds use Tauri commands for all database operations.
 
 ```sh
 bunx biome format src tests

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const row = (page: Page, id = "demo-01") => page.locator(`[data-chat="${id}"]`);
+const row = (page: Page, id = "chat-1") => page.locator(`[data-chat="${id}"]`);
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
 const recent = (page: Page) => button(page, "Recents");
@@ -33,7 +33,7 @@ test("section validation, keyboard navigation, moving from a menu and preserving
 	await page.keyboard.press("ArrowDown");
 	await page.keyboard.press("Enter");
 	await recent(page).click();
-	await button(page, "Plan Shorts Studio App").click();
+	await button(page, "Why the ocean glows").click();
 	await moves(page);
 	await page.getByText("New section", { exact: true }).click();
 	const input = page.getByPlaceholder("Section name");
@@ -43,7 +43,7 @@ test("section validation, keyboard navigation, moving from a menu and preserving
 	await input.press("Enter");
 	await page.getByRole("menuitem", { name: "Video ideas" }).click();
 	await expect(page.locator(".custom [data-chat]")).toHaveCount(1);
-	await expect(page.locator(".title")).toHaveText("Plan Shorts Studio App");
+	await expect(page.locator(".title")).toHaveText("Why the ocean glows");
 	await moves(page);
 	await page.getByText("New section", { exact: true }).click();
 	await input.fill(" video IDEAS ");
@@ -71,7 +71,7 @@ test("pin, unpin, archive and undo preserve message identity and reading context
 	page,
 }) => {
 	await recent(page).click();
-	await row(page).getByText("Plan Shorts Studio App").click();
+	await row(page).getByText("Why the ocean glows").click();
 	await row(page).hover();
 	await row(page).getByLabel("Pin", { exact: true }).click();
 	await expect(
@@ -83,10 +83,10 @@ test("pin, unpin, archive and undo preserve message identity and reading context
 	await expect(
 		page.locator(".group").first().locator("[data-chat]"),
 	).toHaveCount(2);
-	const second = row(page, "demo-02");
+	const second = row(page, "chat-2");
 	await second.hover();
 	await second.getByLabel("Archive").click();
-	await expect(page.getByText("Download Inter")).toBeVisible();
+	await expect(page.getByText("Open voice direction")).toBeVisible();
 	await row(page).hover();
 	await row(page).getByLabel("Archive").click();
 	await expect(page.locator("h1")).toBeVisible();
@@ -94,7 +94,7 @@ test("pin, unpin, archive and undo preserve message identity and reading context
 	await button(page, "Undo").click();
 	await expect(row(page)).toHaveCount(1);
 	await expect(second).toHaveCount(0);
-	await row(page).getByText("Plan Shorts Studio App").click();
+	await row(page).getByText("Why the ocean glows").click();
 	await expect(page.locator("[data-message]")).toHaveCount(6);
 });
 test("archived chats are searchable and recoverable after reload", async ({
@@ -108,14 +108,14 @@ test("archived chats are searchable and recoverable after reload", async ({
 	await recent(page).click();
 	await expect(row(page)).toHaveCount(0);
 	await button(page, "Search").click();
-	await page.getByPlaceholder("Search chats").fill(" Plan Shorts Studio App ");
+	await page.getByPlaceholder("Search chats").fill(" Why the ocean glows ");
 	await expect(page.getByText("Archived", { exact: true })).toBeVisible();
 	await page.screenshot({ path: "test-results/archive-search.png" });
-	await page.getByText("Plan Shorts Studio App").click();
+	await page.getByText("Why the ocean glows").click();
 	await expect(page.locator("[data-message]")).toHaveCount(6);
 	await button(page, "Search").click();
-	await page.getByPlaceholder("Search chats").fill("shorts studio");
-	await button(page, "Restore Plan Shorts Studio App to Recents").click();
+	await page.getByPlaceholder("Search chats").fill("ocean glows");
+	await button(page, "Restore Why the ocean glows to Recents").click();
 	await expect(row(page)).toHaveCount(1);
 	await expect(page.locator("[data-message]")).toHaveCount(6);
 });
@@ -140,7 +140,7 @@ test("multiline, IME, duplicate Enter, pending navigation, cancel, retry, and te
 	await expect(input).toHaveValue("first line\nsecond line");
 	await input.press("Enter");
 	await input.press("Enter");
-	await button(page, "Analyze a YouTube Short").click();
+	await button(page, "Break down a viral hook").click();
 	await expect(page.getByText("Why does this opening work?")).toBeVisible();
 	await page.getByLabel("Tasks", { exact: true }).click();
 	await expect(page.getByText("No outputs yet")).toBeVisible();
@@ -174,13 +174,22 @@ test("account, view options, title search and persisted manual order", async ({
 }) => {
 	await page.locator(".account-name").click();
 	await expect(page.getByText("Business")).toBeVisible();
+	await expect(page.getByRole("menuitem").first()).toHaveText(
+		"Creator profile",
+	);
+	await expect(
+		page.getByRole("menuitem", { name: "Profile", exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("menuitem", { name: "Personalization" }),
+	).toBeVisible();
 	await page.screenshot({ path: "test-results/account.png" });
 	await page.keyboard.press("Escape");
 	await recent(page).click();
 	for (const [parent, child] of [
-		["Organize sidebar", "By connection"],
+		["Organize sidebar", "By channel"],
 		["Sort by", "Manual order"],
-		["Filter by", "Pages"],
+		["Filter by", "Scripts"],
 		["Show sections", "Pinned"],
 	]) {
 		await preferences(page);
@@ -194,19 +203,29 @@ test("account, view options, title search and persisted manual order", async ({
 		await item.click();
 	}
 	await expect(row(page)).toHaveCount(0);
-	await expect(row(page, "pin-0")).toHaveCount(0);
-	await button(page, "Analyze a YouTube Short").press("Alt+ArrowDown");
+	await expect(row(page, "pin-hooks")).toHaveCount(0);
+	// The Scripts filter also hides the saved Hooks asset in chat-3.
+	await expect(row(page, "chat-3")).toHaveCount(0);
+	await expect(page.locator("[data-chat]").first()).toHaveAttribute(
+		"data-chat",
+		"chat-2",
+	);
+	await button(page, "Break down a viral hook").press("Alt+ArrowDown");
+	await expect(page.locator("[data-chat]").first()).toHaveAttribute(
+		"data-chat",
+		"chat-4",
+	);
 	await page.reload();
 	await recent(page).click();
 	await expect(page.locator("[data-chat]").first()).toHaveAttribute(
 		"data-chat",
-		"demo-03",
+		"chat-4",
 	);
 	await button(page, "Search").click();
-	await page.getByPlaceholder("Search chats").fill("shorts studio");
+	await page.getByPlaceholder("Search chats").fill("ocean glows");
 	await page.screenshot({ path: "test-results/search.png" });
-	await page.getByText("Plan Shorts Studio App").click();
-	await expect(page.locator(".title")).toHaveText("Plan Shorts Studio App");
+	await page.getByText("Why the ocean glows").click();
+	await expect(page.locator(".title")).toHaveText("Why the ocean glows");
 });
 test("narrow chat navigation keeps both workspace searches until their tabs close", async ({
 	page,
@@ -219,8 +238,8 @@ test("narrow chat navigation keeps both workspace searches until their tabs clos
 	await search.fill("Sheet");
 	await button(page, "Show sidebar").click();
 	await recent(page).click();
-	await button(page, "Plan Shorts Studio App").click();
-	await expect(page.getByText("Download Inter")).toBeVisible();
+	await button(page, "Why the ocean glows").click();
+	await expect(page.getByText("Open voice direction")).toBeVisible();
 	await button(page, "Open workspace").click();
 	await expect(search).toHaveValue("Sheet");
 	await page.screenshot({ path: "test-results/narrow-tabs.png" });
@@ -236,25 +255,26 @@ for (const [width, height] of [
 	[1280, 800],
 	[1024, 650],
 	[560, 510],
+	[480, 450],
 ]) {
 	test(`layout at ${width}×${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		if (width < 741) await button(page, "Show sidebar").click();
 		await recent(page).click();
-		const last = row(page, "demo-10");
+		const last = row(page, "chat-10");
 		await last.hover();
 		await last.getByLabel("More options").click();
 		const menu = page.getByRole("menu");
 		await expect(menu).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press("Escape");
-		await button(page, "Plan Shorts Studio App").click();
-		await expect(page.getByText("Download Inter")).toBeInViewport();
+		await button(page, "Why the ocean glows").click();
+		await expect(page.getByText("Open voice direction")).toBeInViewport();
 		await button(page, "Open workspace").click();
 		await expect(button(page, "Canvas")).toBeInViewport();
 		expect(await page.evaluate(() => document.body.scrollWidth)).toBe(width);
 		await page.screenshot({ path: `test-results/window-${width}.png` });
 		await button(page, "Close workspace").click();
-		await expect(page.getByText("Download Inter")).toBeInViewport();
+		await expect(page.getByText("Open voice direction")).toBeInViewport();
 	});
 }
 test("home mode, project and suggestions preserve the draft without creating a chat", async ({
@@ -262,20 +282,25 @@ test("home mode, project and suggestions preserve the draft without creating a c
 }) => {
 	const input = page.getByLabel("Message", { exact: true });
 	await page.locator(".suggestions button").first().click();
-	await expect(input).toHaveValue(/SLU/);
+	await expect(input).toHaveValue(/45-second script/);
 	await button(page, "Choose project").click();
 	await page.screenshot({ path: "test-results/project.png" });
-	await page.getByRole("menuitemcheckbox", { name: "Micro1" }).click();
+	await page
+		.getByRole("menuitemcheckbox", { name: "Ocean after dark" })
+		.click();
 	await button(page, "Chat").click();
-	await expect(page.locator(".tray")).toHaveCount(0);
+	await expect(page.locator(".tray")).toBeVisible();
 	await page.screenshot({ path: "test-results/chat-mode.png" });
-	await expect(input).toHaveValue(/SLU/);
+	await expect(input).toHaveValue(/45-second script/);
 	await button(page, "Work").click();
 	await recent(page).click();
 	await expect(page.locator("[data-chat]")).toHaveCount(12);
 	await input.press("Enter");
 	await expect(page.locator("[data-chat]")).toHaveCount(13);
-	await expect(page.locator("nav .empty")).toHaveText("Micro1");
+	await preferences(page);
+	await page.getByText("Organize sidebar").hover();
+	await page.getByRole("menuitemcheckbox", { name: "By project" }).click();
+	await expect(page.locator("nav .empty")).toHaveText("Ocean after dark");
 	await expect(page.getByText(/Demo response ·/)).toBeVisible();
 	await page.screenshot({ path: "test-results/local-chat.png" });
 });
@@ -288,16 +313,16 @@ test("keyboard dialog cancellation and source previews in split view", async ({
 	await button(page, "Cancel").click();
 	await expect(page.locator(".custom")).toHaveCount(0);
 	await recent(page).click();
-	await button(page, "Plan Shorts Studio App").click();
+	await button(page, "Why the ocean glows").click();
 	await button(page, "Open workspace").click();
 	await button(page, "Tasks").click();
 	await expect(page.locator(".tasks")).toBeVisible();
-	await button(page, "Files").click();
+	await button(page, "Transcripts").click();
 	await expect(page.locator(".entries button")).toHaveCount(2);
 	await button(page, "Show 7 more").click();
-	await page.locator(".tasks .image").last().click();
+	await page.locator(".entries button").last().click();
 	await expect(page.getByRole("dialog")).toBeVisible();
-	await page.screenshot({ path: "test-results/comparison-preview.png" });
+	await page.screenshot({ path: "test-results/transcript-preview.png" });
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.locator(".tasks")).toBeVisible();

@@ -1,5 +1,9 @@
 import { useState } from "react";
-import type { Message } from "../../data/model";
+import { useResources } from "../library/Creator";
+import { fromOutput } from "../workspace/document";
+import { Menu } from "../../ui/Float";
+import { clock } from "./production";
+import { available, type Output, type Message } from "../../data/model";
 import { Icon, Tool } from "../../ui/Icon";
 import "./messages.css";
 
@@ -60,7 +64,70 @@ interface Props {
 	message: Message;
 	notify: (message: string) => void;
 }
+function OutputMenu({ items }: { items: Output[] }) {
+	const { data, chat, temporary, save } = useResources();
+	const [anchor, setAnchor] = useState<HTMLElement>();
+	if (!chat || !items.length || temporary)
+		return <Tool icon="MoreHorizontal" label="Response options" />;
+	const choices = items.map((item) => ({
+		label: item.name,
+		icon: "FileText" as const,
+		select: () => void save(fromOutput(data, chat, item)),
+	}));
+	return (
+		<>
+			<Tool
+				icon="MoreHorizontal"
+				label="Response options"
+				aria-expanded={!!anchor}
+				onClick={(e) => setAnchor(anchor ? undefined : e.currentTarget)}
+			/>
+			{anchor && (
+				<Menu
+					anchor={anchor}
+					close={() => setAnchor(undefined)}
+					dock="below"
+					width={200}
+					items={[
+						{
+							label: "Save to Library",
+							icon: "Layers2",
+							...(items.length === 1
+								? { select: choices[0].select }
+								: { items: choices }),
+						},
+					]}
+				/>
+			)}
+		</>
+	);
+}
 function Assistant({ message: m, notify }: Props) {
+	const { data, chat, preview, openOutput } = useResources();
+	const citedChannel =
+		m.citation &&
+		data.channels.find(
+			(channel) =>
+				channel.id === (m.channelId ?? chat?.channelId) &&
+				channel.title === m.citation,
+		);
+	const outputs = (m.outputIds ?? []).flatMap(
+		(id) => chat?.outputs.find((o) => o.id === id) ?? [],
+	);
+	const cards =
+		m.cards ??
+		(m.activity
+			? []
+			: outputs.map((o) => ({
+					id: o.id,
+					name: o.name,
+					caption: o.kind ?? o.type,
+				})));
+	function openFile(id?: string) {
+		const file = outputs.find((o) => o.id === id);
+		if (file) openOutput(file);
+		else notify("No local content for this file.");
+	}
 	const [open, setOpen] = useState(false);
 	const unavailable = () => notify("Not available in this preview");
 	async function copy() {
@@ -87,24 +154,83 @@ function Assistant({ message: m, notify }: Props) {
 					{open && (
 						<p className="detail">
 							Example activity ·{" "}
-							{m.cards
-								? "Prepared two documents"
-								: m.table
-									? "Compared five names"
-									: "Reviewed typography"}
+							{m.storyboard
+								? "Planned five timed shots"
+								: m.linkLabel
+									? "Prepared narrator cues"
+									: m.cards
+										? "Prepared two documents"
+										: m.table
+											? "Compared five names"
+											: "Reviewed typography"}
 						</p>
 					)}
 				</>
 			)}
 			{m.text && <p className="plain">{m.text}</p>}
+			{m.citations?.length ? (
+				<div className="citations">
+					{m.citations.map((c) => {
+						const asset = data.assets.find(
+							(a) => a.id === c.id && a.version === c.version,
+						);
+						const ok = asset && available(data, asset);
+						return (
+							<button
+								type="button"
+								className="citation"
+								key={c.id}
+								disabled={!ok}
+								onClick={() => preview(c.id, c.startSeconds)}
+							>
+								<Icon name="SquarePlay" size={14} />
+								{asset?.title} {clock(c.startSeconds)}
+								{!ok && " · Unavailable"}
+							</button>
+						);
+					})}
+				</div>
+			) : null}
 			{m.comparison && <Comparison items={m.comparison} />}
+			{m.storyboard && (
+				<div className="art">
+					<div className="comparison">
+						{m.storyboard.map((panel) => (
+							<div key={panel.time}>
+								<b>
+									{panel.time}
+									<Icon name="Clapperboard" />
+								</b>
+								<div>
+									<Icon name="Image" />
+									{panel.image}
+								</div>
+								<div>
+									<Icon name="SquarePlay" />
+									{panel.camera}
+								</div>
+								<div>
+									<Icon name="Volume" />
+									{panel.sound}
+								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			)}
 			{m.intro && (
 				<p>
 					{emphasis(m.intro)}
 					{m.citation && (
-						<button type="button" className="citation" onClick={unavailable}>
+						<button
+							type="button"
+							className="citation"
+							disabled={!citedChannel || !citedChannel.linked}
+							onClick={() => citedChannel && preview(citedChannel.id)}
+						>
 							<Icon name="Globe" size={10} />
 							{m.citation}
+							{(!citedChannel || !citedChannel.linked) && " · Unavailable"}
 						</button>
 					)}
 				</p>
@@ -134,12 +260,19 @@ function Assistant({ message: m, notify }: Props) {
 			{m.paragraphs?.map((p) => (
 				<p key={p}>{emphasis(p)}</p>
 			))}
-			{m.cards?.map((card) => (
+			{m.notes?.map((note, i) => (
+				<p key={note}>{i === 1 ? <strong>{note}</strong> : note}</p>
+			))}
+			{cards.map((card) => (
 				<button
 					type="button"
 					className="attachment"
 					key={card.name}
-					onClick={() => notify(`Example file · ${card.caption}`)}
+					onClick={() =>
+						card.id
+							? openFile(card.id)
+							: notify(`Example file · ${card.caption}`)
+					}
 				>
 					<Icon name="FileText" size={22} />
 					<span className="truncate">
@@ -164,7 +297,13 @@ function Assistant({ message: m, notify }: Props) {
 				</ul>
 			)}
 			{m.linkLabel && (
-				<button className="link" type="button" onClick={unavailable}>
+				<button
+					className="link"
+					type="button"
+					onClick={() =>
+						outputs.length ? openFile(outputs[0].id) : unavailable()
+					}
+				>
 					{m.linkLabel}
 				</button>
 			)}
@@ -173,7 +312,7 @@ function Assistant({ message: m, notify }: Props) {
 				<Tool icon="Upload" label="Share answer" />
 				<Tool icon="Volume" label="Read aloud" />
 				<Tool icon="ThumbsDown" label="Dislike" />
-				<Tool icon="MoreHorizontal" label="Response options" />
+				<OutputMenu items={outputs} />
 			</div>
 		</article>
 	);
@@ -181,7 +320,14 @@ function Assistant({ message: m, notify }: Props) {
 export function Entry({ message: m, notify }: Props) {
 	const [more, setMore] = useState(false);
 	return (
-		<div data-message={m.id}>
+		<section
+			data-message={m.id}
+			data-mode={m.mode}
+			aria-label={`${m.mode === "work" ? "Work" : "Chat"} · ${m.role}`}
+		>
+			{m.mode && !m.time && !m.activity && !m.id.startsWith("chat-") && (
+				<span className="mode-note">{m.mode === "work" ? "Work" : "Chat"}</span>
+			)}
 			{m.time && <div className="timestamp">{m.time}</div>}
 			{m.role === "user" ? (
 				<div className="bubble">
@@ -201,6 +347,6 @@ export function Entry({ message: m, notify }: Props) {
 			) : (
 				<Assistant message={m} notify={notify} />
 			)}
-		</div>
+		</section>
 	);
 }

@@ -61,6 +61,7 @@ for (const [group, action] of [
 ]) {
 	test(`${group} actions stay centered on hover, menu open and keyboard focus`, async ({
 		page,
+		browserName,
 	}) => {
 		const toggle = button(page, group);
 		const preferences = button(page, `${group} preferences`);
@@ -86,7 +87,10 @@ for (const [group, action] of [
 		expect((await menu.boundingBox())?.y).toBeGreaterThan(center + 14);
 		await page.keyboard.press("Escape");
 		await expect(preferences).toBeFocused();
-		await page.keyboard.press("Tab");
+		await expect(heading.locator(".quick")).toHaveCSS("opacity", "1");
+		// On macOS WebKit uses Option-Tab to include buttons in keyboard navigation.
+		const macWebKit = browserName === "webkit" && process.platform === "darwin";
+		await page.keyboard.press(macWebKit ? "Alt+Tab" : "Tab");
 		await expect(button(page, action)).toBeFocused();
 		await checkControl(button(page, action), 223, center, 28, 16);
 		await page.keyboard.press("Enter");
@@ -114,7 +118,7 @@ test("sidebar menu icons and highlights line up with their triggers", async ({
 	await expect(filter).toHaveAttribute("aria-expanded", "true");
 	await expect(filter).toHaveCSS("background-color", "rgb(49, 49, 49)");
 	const selected = page.getByRole("menuitemcheckbox", {
-		name: "Chats from your dot",
+		name: "Channel research",
 	});
 	const label = selected.locator(".truncate");
 	expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
@@ -134,7 +138,7 @@ test("chat actions keep their right inset when the list scrolls", async ({
 	await page.addStyleTag({ content: "nav { scrollbar-gutter: stable; }" });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await button(page, "Recents").click();
-	const row = page.locator('[data-chat="demo-01"]');
+	const row = page.locator('[data-chat="chat-1"]');
 	await row.hover();
 	const box = await row.boundingBox();
 	expect(box).toMatchObject({ x: 8, width: 233, height: 30 });

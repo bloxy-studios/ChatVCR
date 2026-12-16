@@ -1,19 +1,54 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { Workspace, Preferences, Message } from "./model";
+import type {
+	Workspace,
+	Preferences,
+	Message,
+	AssetKind,
+	Mode,
+	Reference,
+	Citation,
+	Output,
+	Brief,
+} from "./model";
+
+export interface Send {
+	kind: "send";
+	id: string;
+	messageId: string;
+	role: "user" | "assistant";
+	text: string;
+	project?: string;
+	mode?: Mode;
+	channelId?: string;
+	references?: Reference[];
+	citations?: readonly Citation[];
+	outputs?: Output[];
+	brief?: Brief;
+}
+export interface SaveAsset {
+	kind: "saveAsset";
+	id: string;
+	title: string;
+	content: string;
+	assetKind: AssetKind;
+	chatId?: string;
+	outputId?: string;
+	parentId?: string;
+}
+export type ChannelChange =
+	| { kind: "link" | "sync"; id: string; token: string; retry?: boolean }
+	| { kind: "advance"; id: string; token: string; cursor: number }
+	| { kind: "unlink"; id: string };
 
 export type Change =
 	| { kind: "move"; id: string; to: string }
 	| { kind: "section"; id: string; name: string }
 	| { kind: "swap"; id: string; other: string }
 	| { kind: "preferences"; value: Preferences }
-	| {
-			kind: "send";
-			id: string;
-			messageId: string;
-			role: "user" | "assistant";
-			text: string;
-			project?: string;
-	  };
+	| Send
+	| SaveAsset
+	| ChannelChange
+	| { kind: "keep"; id: string };
 
 export interface Repository {
 	load: () => Promise<Workspace>;

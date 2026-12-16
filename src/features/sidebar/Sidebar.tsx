@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useState, useRef } from "react";
 import {
 	type Chat,
 	type Workspace,
+	type View,
 	sectionError,
 	visibleChats,
 } from "../../data/model";
@@ -15,6 +16,8 @@ import "./sidebar.css";
 interface Props {
 	data: Workspace;
 	active: string;
+	view?: View;
+	browse: (view: View) => void;
 	go: (id: string) => void;
 	mutate: (change: Change) => Promise<boolean>;
 	toggle: () => void;
@@ -252,8 +255,10 @@ export function Sidebar(props: Props) {
 	const recent = visibleChats(data, "recents");
 	const by = data.preferences.group;
 	const groupLabel = (c: Chat) =>
-		by === "By connection"
-			? c.connection
+		by === "By channel"
+			? (data.channels.find(
+					(channel) => channel.linked && channel.id === c.channelId,
+				)?.title ?? "No channel")
 			: by === "By project"
 				? data.projects.find((p) => p.id === c.project)?.name
 				: undefined;
@@ -294,22 +299,34 @@ export function Sidebar(props: Props) {
 				{(
 					[
 						"SquarePen",
-						"BotCloud",
-						"Copy",
+						"SquarePlay",
+						"Layers2",
 						"PlugCircle",
 						"GridSquares",
 					] as const
-				).map((icon, i) => (
-					<button
-						type="button"
-						key={icon}
-						className={i || active ? "row" : "row active"}
-						onClick={i ? unavailable : () => go("")}
-					>
-						<Icon name={icon} />
-						{["New chat", "Dot", "Space", "Plugins", "More"][i]}
-					</button>
-				))}
+				).map((icon, i) => {
+					const name = (
+						["New chat", "Channels", "Library", "Plugins", "More"] as const
+					)[i];
+					const selected = props.view ? name === props.view : !i && !active;
+					return (
+						<button
+							type="button"
+							key={icon}
+							className={selected ? "row active" : "row"}
+							aria-current={selected ? "page" : undefined}
+							onClick={() => {
+								if (name === "New chat") go("");
+								else if (name === "Channels" || name === "Library")
+									props.browse(name);
+								else unavailable();
+							}}
+						>
+							<Icon name={icon} />
+							{name}
+						</button>
+					);
+				})}
 				{!hidden.includes("Pinned") &&
 					group("pinned", "Pinned", rows(visibleChats(data, "pinned")))}
 				{!hidden.includes("Projects") &&
@@ -329,7 +346,9 @@ export function Sidebar(props: Props) {
 											<Icon name="Notebook" />
 										</span>
 									) : (
-										<Icon name={i === 3 ? "Lock" : "Folder"} />
+										<Icon
+											name={p.name === "Locked chats" ? "Lock" : "Folder"}
+										/>
 									)}
 									{p.name}
 								</button>

@@ -1,0 +1,379 @@
+import type { AssetKind, Brief, Output, Shot } from "../../data/model";
+import type { Reply, Request } from "./assistant";
+
+export function clock(seconds: number): string {
+	const pad = (value: number) => String(value).padStart(2, "0");
+	return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+}
+export function interval(shot: Shot): string {
+	return `${clock(shot.start)} – ${clock(shot.end)}`;
+}
+const formats: [AssetKind, string, RegExp][] = [
+	["Script", "Script", /\bscript\b|narration/i],
+	["Character", "Character sheet", /character|model sheet/i],
+	["Voice", "Narrator direction", /narrator|voice|sound|delivery/i],
+	["Storyboard", "Storyboard", /storyboard|shot list/i],
+	["Image prompts", "Still-image prompts", /image|still/i],
+	["Video prompts", "Video prompts", /video prompts?|motion prompts?/i],
+	["Packaging", "Packaging", /packaging|thumbnail|title|hook|description/i],
+];
+function briefFor({ text, brief, sources }: Request): Brief {
+	const selected = (kind: AssetKind) =>
+		sources.find((a) => a.kind === kind)?.content;
+	const duration = text.match(
+		/(\d+)\s*[- ]?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/i,
+	);
+	const requested = duration
+		? Number(duration[1]) * (duration[2].startsWith("m") ? 60 : 1)
+		: undefined;
+	const topic = text.match(/\b(?:about|on)\s+([^.!?\n]+)/i)?.[1];
+	const ocean =
+		sources.some((s) => s.channelId === "channel-1") ||
+		/ocean|shore|beach|plankton/i.test(topic ?? brief?.topic ?? text);
+	const character = text.match(
+		/\b(?:character|appearance)\s*[:=]\s*([^\n]+)/i,
+	)?.[1];
+	const voice = text.match(/\b(?:voice|narrator)\s*[:=]\s*([^\n]+)/i)?.[1];
+	return {
+		topic:
+			topic ??
+			brief?.topic ??
+			(ocean
+				? "Why the ocean glows"
+				: (selected("Script")?.split(".")[0].slice(0, 96) ??
+					text.trim().slice(0, 96))),
+		audience:
+			text.match(
+				/\bfor (kids|teens|beginners|adults|families|students|young viewers)/i,
+			)?.[1] ??
+			brief?.audience ??
+			"Curious viewers",
+		duration: Math.max(5, Math.min(600, requested ?? brief?.duration ?? 45)),
+		aspect:
+			text.match(/\b(9:16|16:9|1:1|4:5)\b/)?.[1] ??
+			(/vertical/i.test(text)
+				? "9:16"
+				: /horizontal/i.test(text)
+					? "16:9"
+					: (brief?.aspect ?? "9:16")),
+		tone:
+			text.match(
+				/\b(playful|quiet|curious|gentle|dramatic|urgent|calm|energetic|warm)\b/i,
+			)?.[1] ??
+			brief?.tone ??
+			"Quiet and curious",
+		character:
+			character ??
+			selected("Character") ??
+			brief?.character ??
+			(ocean
+				? "Maya, short curls, yellow rain jacket with the hood down, dark sea boots and a headlamp."
+				: "A field reporter with short curls, a teal jacket and a pocket notebook."),
+		voice:
+			voice ??
+			selected("Voice") ??
+			brief?.voice ??
+			"Close to the microphone, clear and unhurried.",
+		ending:
+			text.match(/\b(?:end with|ending:)\s*([^\n]+)/i)?.[1] ??
+			brief?.ending ??
+			(ocean
+				? "Return to the first footprint. Let the surf finish the loop."
+				: "Match the opening frame to close the loop."),
+	};
+}
+function sequence(brief: Brief, ocean: boolean): Shot[] {
+	const { duration, topic, ending } = brief;
+	const times = [0, 3, 10, 22, 37, 45].map((v, i) =>
+		Math.max(i, Math.min(duration - (5 - i), Math.round((duration * v) / 45))),
+	);
+	const directions = ocean
+		? [
+				[
+					"A boot lifts from wet sand, leaving a spark of blue.",
+					"Close-up",
+					"Tilt up",
+					"A single step",
+					"Cut on the lift",
+				],
+				[
+					"Maya turns toward the water.",
+					"Medium profile",
+					"Push in",
+					"Sharp intake of breath",
+					"Match her gaze",
+				],
+				[
+					"Tiny plankton flash in moving water.",
+					"Macro",
+					"Track a ripple",
+					"Soft clicks",
+					"Dissolve into foam",
+				],
+				[
+					"A blue wave draws a line down the beach.",
+					"Wide",
+					"Pan along the shore",
+					"Breaking surf",
+					"Follow the foam",
+				],
+				[ending, "Low close-up", "Ease back", "Waves recede", "Match cut"],
+			]
+		: [
+				[
+					`Reveal a surprising detail of ${topic}.`,
+					"Extreme close-up",
+					"Pull back",
+					"Single tap",
+					"Cut on action",
+				],
+				[
+					"The presenter points out the change.",
+					"Medium",
+					"Push in",
+					"Room tone",
+					"Eyeline match",
+				],
+				[
+					"Show the mechanism behind the result.",
+					"Macro",
+					"Track across the detail",
+					"Soft pulse",
+					"Dissolve",
+				],
+				[
+					"Repeat the moment in context.",
+					"Wide",
+					"Pan left",
+					"Music rises",
+					"Cut to detail",
+				],
+				[ending, "Close-up", "Lock off", "Room tone fades", "Match cut"],
+			];
+	return directions.map(([action, framing, motion, sound, transition], i) => ({
+		id: `S${i + 1}`,
+		start: times[i],
+		end: times[i + 1],
+		action,
+		framing,
+		motion,
+		sound,
+		transition,
+	}));
+}
+const defaultPace = 125;
+function wordsPerMinute(voice: string) {
+	const match = voice.match(/\b([1-9]\d{1,2})\s*(?:wpm|words per minute)\b/i);
+	return match ? Number(match[1]) : undefined;
+}
+function script(brief: Brief, shots: Shot[], ocean: boolean): string {
+	const lines = ocean
+		? [
+				"Who switched on the sand?",
+				"Maya lifts her boot. A little constellation appears where the sole pressed down.",
+				"It fades almost at once. She draws a circle at the edge of the water and the circle answers in blue.",
+				"Some microscopic plankton produce a flash when the water around them moves. One foot can disturb a handful. Imagine what a breaking wave can do.",
+				"There it is, a ribbon of light. Now look back at her first step.",
+			]
+		: [
+				"What just changed here?",
+				"Take a closer look at " +
+					brief.topic +
+					". Start with the smallest detail you can see.",
+				"Cover the rest of the scene for a moment. Which part moves first? Keep watching that spot as we run it again.",
+				"Now bring the whole picture back. Follow the chain from that first small change to the result. Would you have noticed it on the first pass?",
+				"Back where we started, the clue was there all along. Can you spot it now?",
+			];
+	const words = lines.join(" ").split(/\s+/).length;
+	const pace = wordsPerMinute(brief.voice) ?? defaultPace;
+	const spoken = Math.ceil((words * 60) / pace);
+	const check =
+		spoken > brief.duration
+			? "Trim about " +
+				Math.ceil(words - (brief.duration * pace) / 60) +
+				" words before recording."
+			: "Allow " +
+				(brief.duration - spoken) +
+				" seconds for action and pauses.";
+	const captions = ocean
+		? [
+				"Light underfoot",
+				"One step",
+				"A flash of blue",
+				"Bioluminescence",
+				"Look again",
+			]
+		: ["Watch closely", brief.topic, "The clue", "The result", "Replay"];
+	return (
+		shots
+			.map((s, i) =>
+				[
+					interval(s) +
+						" · " +
+						["Hook", "Setup", "Discovery", "Payoff", "Loop"][i],
+					lines[i],
+					`On screen · ${captions[i]}`,
+				].join("\n"),
+			)
+			.join("\n\n") +
+		"\n\n" +
+		words +
+		" words · about " +
+		spoken +
+		` seconds at ${pace} wpm. ` +
+		check +
+		"\n" +
+		brief.ending
+	);
+}
+function write(
+	kind: AssetKind,
+	brief: Brief,
+	shots: Shot[],
+	ocean: boolean,
+): string {
+	const { topic, aspect, character, tone, voice } = brief;
+	const setting = ocean
+		? "a moonless beach, wet sand, blue light reflected in foam"
+		: `a field location for ${topic}, soft side light`;
+	switch (kind) {
+		case "Script":
+			return script(brief, shots, ocean);
+		case "Character":
+			return (
+				character +
+				"\n\nProps · " +
+				(ocean ? "Headlamp and sample vial" : "Sketchbook and pencil") +
+				"\nPalette · " +
+				(ocean
+					? "Midnight blue, yellow and sea green"
+					: "Teal, slate and cream") +
+				"\nFront · Curious, eyes wide.\nSide · Lean toward the discovery.\nBack · Keep the same silhouette, hair and clothing."
+			);
+		case "Voice":
+			return [
+				voice,
+				`Tone · ${tone}.`,
+				wordsPerMinute(voice) ? "" : `Pace · ${defaultPace} words per minute.`,
+				/\b(?:pause|pauses|silence)\b/i.test(voice)
+					? ""
+					: "Pause for one beat after the opening.",
+				"Emphasis · Lean into the first question. Let the answer settle.",
+				ocean
+					? "Pronunciation · bioluminescence (bye-oh-loo-mih-NESS-ence)."
+					: "Pronunciation · Articulate each syllable of the topic on first mention.",
+				`Closing cue · ${brief.ending}`,
+			]
+				.filter(Boolean)
+				.join("\n");
+		case "Storyboard":
+			return shots
+				.map(
+					(s) =>
+						interval(s) +
+						" · " +
+						s.id +
+						"\n" +
+						s.action +
+						" " +
+						s.framing +
+						" · " +
+						s.motion +
+						" · " +
+						s.sound +
+						" · " +
+						s.transition,
+				)
+				.join("\n\n");
+		case "Image prompts":
+		case "Video prompts":
+			return shots
+				.map((s) => {
+					const still =
+						s.id +
+						" · " +
+						aspect +
+						" · " +
+						s.framing +
+						" at " +
+						setting +
+						". " +
+						character +
+						" " +
+						s.action;
+					return kind === "Image prompts"
+						? still
+						: still +
+								"\n" +
+								(s.end - s.start) +
+								" seconds · " +
+								s.motion +
+								". Start on " +
+								s.framing?.toLowerCase() +
+								". End on the completed action. " +
+								s.transition +
+								".";
+				})
+				.join("\n\n");
+		case "Packaging":
+			return [
+				"Title 1 · " +
+					topic +
+					" in " +
+					brief.duration +
+					" seconds — a clear time promise.",
+				"Title 2 · What changed in the first frame? — invites a second look.",
+				`Description · Follow one small clue to discover ${topic}.`,
+				"Thumbnail A · Isolate the first clue against a dark field for contrast.",
+				"Thumbnail B · Pair the reaction with the reveal to show scale.",
+				"Hook A · “Did you catch that?” invites a search.",
+				"Hook B · “Run it backwards.” promises a different perspective.",
+			].join("\n\n");
+		default:
+			return topic;
+	}
+}
+export function compose(request: Request): Reply {
+	const brief = briefFor(request);
+	const ocean = /ocean|shore|beach|plankton|reef|glow/i.test(brief.topic);
+	const shots = sequence(brief, ocean);
+	const destination = request.text.match(
+		/\b(?:turn|convert|transform)\b.*?\binto\s+(.+)/i,
+	)?.[1];
+	const requested = formats.filter(([, , pattern]) =>
+		pattern.test(destination ?? request.text),
+	);
+	const kinds = /complete package|all outputs|full package/i.test(request.text)
+		? formats
+		: requested.length
+			? requested
+			: formats.filter(([kind]) =>
+					["Script", "Voice", "Storyboard"].includes(kind),
+				);
+	const outputs: Output[] = kinds.map(([kind, name]) => ({
+		id: crypto.randomUUID(),
+		name,
+		kind,
+		type: "Doc",
+		content: write(kind, brief, shots, ocean),
+		shots: kind === "Storyboard" ? shots : undefined,
+	}));
+	const structure = request.sources.some((s) => s.segments?.length)
+		? "Start on one detail, then widen the reveal. "
+		: "";
+	return {
+		brief,
+		outputs,
+		text: [
+			brief.topic +
+				" · " +
+				brief.duration +
+				" seconds · " +
+				brief.aspect +
+				" · " +
+				brief.audience,
+			`${structure + brief.tone}. ${brief.ending}`,
+			outputs.find((o) => o.kind === "Script")?.content ?? outputs[0].content,
+		].join("\n\n"),
+	};
+}

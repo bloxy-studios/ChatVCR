@@ -65,7 +65,7 @@ nav > * {
 	align-items: center;
 }
 .row.active,
-.chat-row:is(:hover, :has(:focus-visible)),
+.chat-row:is(:hover, :has(:focus-visible, .quick:focus-within)),
 .row.active:enabled:hover {
 	background: var(--surface-selection);
 	color: var(--white);
@@ -108,16 +108,26 @@ nav > * {
 	align-items: center;
 	flex: none;
 }
-.row:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"])) .quick {
+.row:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
+	.quick {
 	opacity: 0;
 }
-.chat-row:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"]))
+.chat-row:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
 	.quick {
 	width: 0;
 	overflow: hidden;
 }
 .fixed
-	.group-head:not(:hover, :has(:focus-visible, .tool[aria-expanded="true"]))
+	.group-head:not(
+		:hover,
+		:has(:focus-visible, .quick:focus-within, .tool[aria-expanded="true"])
+	)
 	> button[aria-expanded="true"]
 	.icon {
 	visibility: hidden;

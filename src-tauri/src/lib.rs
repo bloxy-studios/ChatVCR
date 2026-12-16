@@ -14,7 +14,7 @@ async fn database<T: Send + 'static>(
         .path()
         .app_data_dir()
         .map_err(|_| "Workspace folder unavailable")?;
-    let demo = cfg!(debug_assertions) && std::env::var("CHATVCR_PROFILE").as_deref() != Ok("local");
+    let demo = cfg!(debug_assertions) && std::env::var("CHATVCR_PROFILE").as_deref() == Ok("demo");
     tauri::async_runtime::spawn_blocking(move || {
         let run = || -> store::Result<T> {
             std::fs::create_dir_all(&dir)?;

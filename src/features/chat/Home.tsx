@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import { Icon, Tool } from "../../ui/Icon";
-import mail from "../../assets/service-gmail.svg";
+import { focusDraft, useResources } from "../library/Creator";
+import { References } from "../library/References";
+import { splitLink } from "../library/resolver";
+import type { useChat } from "./useChat";
 import "./home.css";
 
 export function Modes({ work, toggle }: { work: boolean; toggle: () => void }) {
@@ -21,30 +24,30 @@ export function Modes({ work, toggle }: { work: boolean; toggle: () => void }) {
 		</div>
 	);
 }
-export interface ComposerProps {
-	draft: string;
-	edit: (draft: string) => void;
-	send: () => void;
-	work: boolean;
-	demo: boolean;
+type ComposerProps = ReturnType<typeof useChat>["composer"] & {
 	thread?: boolean;
-	project?: string;
 	projects?: (anchor: HTMLElement) => void;
-	pending?: boolean;
-	cancel?: () => void;
-}
+};
 export function Composer({
 	draft,
 	edit,
 	send,
 	work,
-	demo,
 	thread,
 	pending,
 	cancel,
 	project,
 	projects,
+	toggle,
+	references,
+	remove,
 }: ComposerProps) {
+	const { setModal, browse, notify } = useResources();
+	function submit() {
+		const link = splitLink(draft);
+		if (link) setModal({ type: "video", ...link });
+		else void send();
+	}
 	const ref = useRef<HTMLTextAreaElement>(null);
 	useLayoutEffect(() => {
 		const input = ref.current;
@@ -65,6 +68,7 @@ export function Composer({
 	}, [draft]);
 	return (
 		<div className="compose-wrap">
+			{thread && <References items={references} remove={remove} />}
 			<div className="composer">
 				<textarea
 					aria-label="Message"
@@ -72,7 +76,30 @@ export function Composer({
 					rows={1}
 					value={draft}
 					maxLength={32000}
-					placeholder={`${work ? "Work with" : "Message"} ChatVCR`}
+					placeholder={
+						thread
+							? "Ask a follow-up or revise this draft"
+							: work
+								? "Describe a video or paste a YouTube link"
+								: "Ask about a channel or paste a YouTube link"
+					}
+					onPaste={(e) => {
+						const input = e.currentTarget;
+						const pasted = e.clipboardData.getData("text/plain");
+						const link = splitLink(pasted);
+						if (!link) return;
+						e.preventDefault();
+						const brief = [
+							draft.slice(0, input.selectionStart),
+							link.brief,
+							draft.slice(input.selectionEnd),
+						]
+							.filter(Boolean)
+							.join(" ")
+							.trim();
+						edit(brief);
+						setModal({ type: "video", url: link.url, brief });
+					}}
 					onChange={(e) => edit(e.target.value)}
 					onKeyDown={(e) => {
 						if (
@@ -82,22 +109,29 @@ export function Composer({
 							e.keyCode !== 229
 						) {
 							e.preventDefault();
-							if (!pending && !e.repeat && draft.trim()) send();
+							if (!pending && !e.repeat && draft.trim()) submit();
 						}
 					}}
 				/>
 				<div className="bar">
-					<Tool icon="Plus" label="Attach" />
+					<Tool
+						icon="Plus"
+						label="Attach"
+						onClick={() => setModal({ type: "video" })}
+					/>
 					<div className="spacer" />
 					<button
 						type="button"
-						disabled
-						title="Model selection is not available in this preview"
+						onClick={() => {
+							toggle();
+							focusDraft();
+						}}
+						title="Switch between Chat and Work"
 						className="model"
 					>
-						{demo ? "GPT-6.3 Astra" : "ChatVCR"}{" "}
+						ChatVCR{" "}
 						<span>
-							{demo ? (thread ? "Extra High" : "Light") : "Local demo"}
+							{thread ? (work ? "Work" : "Chat") : work ? "Create" : "Analyze"}
 						</span>
 					</button>
 					<Tool icon="Mic" label="Microphone" />
@@ -110,26 +144,29 @@ export function Composer({
 							className="voice send"
 							icon="ArrowDown"
 							label="Send"
-							onClick={send}
+							onClick={submit}
 						/>
 					) : (
 						<Tool className="voice" icon="AudioLines" label="Voice" />
 					)}
 				</div>
 			</div>
-			{!thread && work && (
+			{!thread && (
 				<div className="tray bar">
-					{(["Folder", "Copy", "PlugCircle"] as const).map((icon, i) => {
-						const title = [project ?? "Choose project", "Files", "Plugins"][i];
+					{(["Folder", "SquarePlay", "PlugCircle"] as const).map((icon, i) => {
+						const title = [project ?? "Choose project", "Channels", "Plugins"][
+							i
+						];
 						return (
 							<button
 								key={icon}
 								type="button"
-								disabled={i !== 0}
-								onClick={(e) => projects?.(e.currentTarget)}
-								title={
-									i === 0 ? title : `${title} · Not available in this preview`
-								}
+								onClick={(e) => {
+									if (i === 0) projects?.(e.currentTarget);
+									else if (i === 1) browse("Channels");
+									else notify({ text: "Not available in this preview" });
+								}}
+								title={title}
 								aria-label={title}
 							>
 								<Icon name={icon} />
@@ -142,61 +179,48 @@ export function Composer({
 		</div>
 	);
 }
-function Suggestion({ text }: { text: string }) {
-	return (
-		<>
-			{text
-				.split(/(SLU|Form 1–4 marksheets|Clera|No Excuses Fund|Folve)/)
-				.map((part, i) =>
-					i % 2 ? (
-						<span className="mention" key={part}>
-							<u>{part}</u>
-							<Icon name="ArrowUpRight" size={10} />
-						</span>
-					) : (
-						part
-					),
-				)}
-		</>
-	);
-}
-export function Home({
-	suggestions,
-	...props
-}: ComposerProps & { suggestions: string[] }) {
+const workSuggestions = [
+	["FileText", "Turn a video idea into a 45-second script"],
+	["CircleUser", "Design a character and give them a voice"],
+	["Clapperboard", "Write image and video prompts for each shot"],
+] as const;
+const chatSuggestions = [
+	["SquarePlay", "What makes the first three seconds work?"],
+	["Layers2", "Compare the hooks in my saved videos"],
+	["Search", "Find a new angle for my next Short"],
+] as const;
+export function Home(props: ComposerProps) {
+	const suggestions = props.work ? workSuggestions : chatSuggestions;
 	return (
 		<>
 			<section className="home">
 				<div className="welcome">
-					<h1>{props.work ? "What should we work on?" : "How can I help?"}</h1>
+					<References items={props.references} remove={props.remove} />
+					<h1>
+						{props.work
+							? "What are we creating today?"
+							: "What would you like to explore?"}
+					</h1>
 					<Composer {...props} />
-					{props.work && suggestions.length > 0 && (
-						<div className="suggestions">
-							{suggestions.map((text) => (
-								<button
-									type="button"
-									key={text}
-									aria-label={text}
-									onClick={() => {
-										props.edit(text);
-										document.querySelector("textarea")?.focus();
-									}}
-								>
-									<img src={mail} width="16" height="16" alt="" />
-									<span className="truncate">
-										<Suggestion text={text} />
-									</span>
-								</button>
-							))}
-						</div>
-					)}
+					<div className="suggestions">
+						{suggestions.map(([icon, text]) => (
+							<button
+								type="button"
+								key={text}
+								aria-label={text}
+								onClick={() => {
+									props.edit(text);
+									focusDraft();
+								}}
+							>
+								<Icon name={icon} />
+								<span className="truncate">{text}</span>
+							</button>
+						))}
+					</div>
 				</div>
 			</section>
-			{props.demo && (
-				<footer>
-					ChatVCR can make mistakes. Workspace data isn’t used to train models.
-				</footer>
-			)}
+			<footer>Review facts and source material before publishing.</footer>
 		</>
 	);
 }

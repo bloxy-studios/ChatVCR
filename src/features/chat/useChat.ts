@@ -1,38 +1,40 @@
 import { useEffect, useRef, useState } from "react";
-import type { Workspace, Message } from "../../data/model";
-import type { Change, Repository } from "../../data/repository";
+import type {
+	Workspace,
+	Message,
+	Mode,
+	Reference,
+	Output,
+	Brief,
+	Chat,
+} from "../../data/model";
+import type { Repository, Send } from "../../data/repository";
 import type { useWorkspace } from "../../app/useWorkspace";
+import {
+	demoService,
+	unconfiguredService,
+	resolveSelection,
+	type Request,
+} from "./assistant";
 
 export const temporaryId = "temporary";
-interface ChatService {
-	reply: (input: string, signal: AbortSignal) => Promise<string>;
-}
-const demo: ChatService = {
-	reply: async (input, signal) => {
-		await new Promise<void>((resolve, reject) => {
-			const timeout = setTimeout(resolve, 750);
-			signal.addEventListener(
-				"abort",
-				() => {
-					clearTimeout(timeout);
-					reject(signal.reason);
-				},
-				{ once: true },
-			);
-		});
-		return `Demo response · ChatVCR\n\nYou wrote “${Array.from(input).slice(0, 180).join("")}${input.length > 180 ? "…" : ""}”. This example reply was generated locally.`;
-	},
-};
-type Store = ReturnType<typeof useWorkspace> & {
+export type Store = ReturnType<typeof useWorkspace> & {
 	data: Workspace;
 	client: Repository;
 };
+interface Draft {
+	text: string;
+	mode: Mode;
+	project?: string;
+	references: Reference[];
+}
 type Pending = Record<string, AbortController>;
-export function useChat(store: Store) {
-	const { data, temporary, active, mutate, go, expand, client, notify } = store;
-	const [drafts, setDrafts] = useState<Record<string, string>>({});
-	const [pending, setPending] = useState<Pending>({});
-	const { local, setLocal } = store;
+const blank: Draft = { text: "", mode: "work", references: [] };
+
+function useMessages(
+	{ active, temporary, client, data, local }: Store,
+	chat?: Chat,
+) {
 	const [loaded, setLoaded] = useState<{
 		id: string;
 		revision: string;
@@ -40,19 +42,6 @@ export function useChat(store: Store) {
 	}>();
 	const [error, setError] = useState("");
 	const [attempt, retry] = useState(0);
-	const sending = useRef(false);
-	const current = useRef({ active, temporary });
-	current.current = { active, temporary };
-	const controllers = useRef<Pending>({});
-	const id = temporary ? temporaryId : active;
-	const chat = data.chats.find((c) => c.id === active);
-	const draft = drafts[id] ?? "";
-	const [project, choose] = useState<string>();
-	useEffect(() => {
-		if (temporary) return;
-		controllers.current[temporaryId]?.abort();
-		setDrafts((d) => ({ ...d, [temporaryId]: "" }));
-	}, [temporary]);
 	const revision = [active, chat?.updated, attempt].join(":");
 	useEffect(() => {
 		if (!active || temporary || loaded?.revision === revision) return;
@@ -70,6 +59,92 @@ export function useChat(store: Store) {
 			alive = false;
 		};
 	}, [active, temporary, data.id, client, revision, loaded?.revision]);
+	return {
+		messages: temporary
+			? local
+			: loaded?.id === active
+				? loaded.messages
+				: undefined,
+		failed: !!active && error === active,
+		retry: () => retry((n) => n + 1),
+	};
+}
+
+export function useChat(store: Store) {
+	const {
+		data,
+		temporary,
+		active,
+		mutate,
+		go,
+		expand,
+		notify,
+		local,
+		setLocal,
+	} = store;
+	const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+	const [pending, setPending] = useState<Pending>({});
+	const [privateOutputs, setPrivateOutputs] = useState<Output[]>([]);
+	const [privateBrief, setPrivateBrief] = useState<Brief>();
+	const sending = useRef(false);
+	const current = useRef({ active, temporary });
+	current.current = { active, temporary };
+	const controllers = useRef<Pending>({});
+	const id = temporary ? temporaryId : active;
+	const saved = data.chats.find((c) => c.id === id);
+	const chat: Chat | undefined = temporary
+		? {
+				id,
+				title: "Temporary chat",
+				placement: "",
+				position: 0,
+				updated: 0,
+				connection: "",
+				tags: [],
+				outputs: privateOutputs,
+				sources: [],
+				brief: privateBrief,
+			}
+		: saved;
+	const draft = drafts[id] ?? {
+		...blank,
+		mode: chat?.mode ?? "work",
+		references: chat?.references ?? [],
+		project: chat?.project,
+	};
+	const service = data.id === "demo" ? demoService : unconfiguredService;
+	const thread = temporary ? local.length > 0 : !!saved;
+	const history = useMessages(store, saved);
+	function update(change: Partial<Draft>) {
+		setDrafts((prev) => ({
+			...prev,
+			[id]: { ...(prev[id] ?? draft), ...change },
+		}));
+	}
+	function attach(reference: Reference, mode = draft.mode, text = draft.text) {
+		const video = data.assets.find(
+			(a) => a.id === reference.id && a.kind === "Transcript",
+		);
+		const refs = draft.references.filter(
+			(r) => r.id !== reference.id && r.id !== video?.channelId,
+		);
+		if (refs.length >= 32) {
+			notify({ text: "Remove a reference before adding another." });
+			return;
+		}
+		update({ references: [...refs, reference], mode, text });
+	}
+	function newChat() {
+		setDrafts((prev) => ({ ...prev, "": blank }));
+		go("");
+	}
+	useEffect(() => {
+		if (temporary) return;
+		controllers.current[temporaryId]?.abort();
+		setDrafts((prev) => ({ ...prev, [temporaryId]: blank }));
+		setPrivateOutputs([]);
+		setPrivateBrief(undefined);
+	}, [temporary]);
 	function mark(target: string, controller?: AbortController) {
 		const next = { ...controllers.current };
 		if (controller) next[target] = controller;
@@ -77,32 +152,57 @@ export function useChat(store: Store) {
 		controllers.current = next;
 		setPending(next);
 	}
-	async function save(action: Extract<Change, { kind: "send" }>) {
+	async function save(action: Send) {
 		if (action.id !== temporaryId) return mutate(action);
 		if (!current.current.temporary) return false;
+		const {
+			messageId,
+			role,
+			mode,
+			text,
+			references,
+			outputs,
+			citations,
+			brief,
+		} = action;
 		setLocal((prev) => [
 			...prev,
-			{ id: action.messageId, role: action.role, text: action.text },
+			{
+				id: messageId,
+				role,
+				mode,
+				text,
+				references,
+				outputIds: outputs?.map((o) => o.id),
+				citations: [...(citations ?? [])],
+			},
 		]);
+		if (outputs) setPrivateOutputs((prev) => [...outputs, ...prev]);
+		if (brief) setPrivateBrief(brief);
 		return true;
 	}
-	async function respond(target: string, input: string) {
+	async function respond(request: Request) {
+		const { threadId: target, references, mode, channelId, project } = request;
+		if (controllers.current[target]) return;
 		const controller = new AbortController();
 		mark(target, controller);
-		const replyId = crypto.randomUUID();
 		try {
-			const text = await demo.reply(input, controller.signal);
+			const reply = await service.reply(request, controller.signal);
 			if (controller.signal.aborted) return;
-			const action = {
+			const action: Send = {
 				kind: "send",
 				role: "assistant",
 				id: target,
-				messageId: replyId,
-				text,
-			} as const;
+				messageId: crypto.randomUUID(),
+				mode,
+				references,
+				channelId,
+				project,
+				...reply,
+			};
 			if (!(await save(action))) {
 				notify({
-					text: "Demo reply could not be saved.",
+					text: "Reply could not be saved.",
 					action: "Retry",
 					run: () => void save(action),
 				});
@@ -110,19 +210,22 @@ export function useChat(store: Store) {
 		} catch {
 			if (!controller.signal.aborted)
 				notify({
-					text: "Demo reply failed.",
+					text: "Reply failed.",
 					action: "Retry",
-					run: () => void respond(target, input),
+					run: () => void respond(request),
 				});
 		} finally {
 			if (controllers.current[target] === controller) mark(target);
 		}
 	}
 	async function send() {
-		const text = draft.trim();
+		const text = draft.text.trim();
 		if (!text || sending.current || controllers.current[id]) return;
 		sending.current = true;
 		const target = id || crypto.randomUUID();
+		const selection = resolveSelection(data, draft.references);
+		const { mode, project } = draft;
+		const { references, channelId } = selection;
 		try {
 			const ok = await save({
 				kind: "send",
@@ -130,43 +233,58 @@ export function useChat(store: Store) {
 				id: target,
 				messageId: crypto.randomUUID(),
 				text,
-				project: !id ? project : undefined,
+				mode,
+				project,
+				references,
+				channelId,
 			});
 			if (!ok) return;
-			setDrafts((d) => (d[id] === draft ? { ...d, [id]: "" } : d));
+			setDrafts((prev) => {
+				const next = prev[id] ?? draft;
+				const unchanged = next.references === draft.references;
+				const updated = {
+					...next,
+					text: next.text === draft.text ? "" : next.text,
+					references: unchanged ? references : next.references,
+				};
+				if (!id)
+					return {
+						...prev,
+						"": next === draft ? blank : next,
+						[target]: { ...draft, text: "", references },
+					};
+				return { ...prev, [target]: updated };
+			});
 			if (!id) {
-				choose(undefined);
 				expand("recents", true);
 				if (!current.current.active && !current.current.temporary) go(target);
 			}
 			if (target !== temporaryId || current.current.temporary)
-				void respond(target, text);
+				void respond({
+					threadId: target,
+					mode,
+					text,
+					project,
+					brief: chat?.brief,
+					...selection,
+				});
 		} finally {
 			sending.current = false;
 		}
 	}
-	const messages = temporary
-		? local
-		: loaded?.id === id
-			? loaded.messages
-			: undefined;
 	const composer = {
-		draft,
-		edit: (value: string) => setDrafts((prev) => ({ ...prev, [id]: value })),
+		draft: draft.text,
+		edit: (text: string) => update({ text }),
+		work: draft.mode === "work",
+		toggle: () => update({ mode: draft.mode === "work" ? "chat" : "work" }),
 		send,
 		pending: !!pending[id],
 		cancel: () => controllers.current[id]?.abort(),
-		demo: data.id === "demo",
-		project: data.projects.find((p) => p.id === project)?.name,
-		choose,
+		project: data.projects.find((p) => p.id === draft.project)?.name,
+		choose: (project?: string) => update({ project }),
+		references: draft.references,
+		remove: (key: string) =>
+			update({ references: draft.references.filter((r) => r.id !== key) }),
 	};
-	return {
-		composer,
-		messages,
-		chat,
-		thread: temporary ? local.length > 0 : !!chat,
-		id,
-		failed: !!active && error === active,
-		retry: () => retry((n) => n + 1),
-	};
+	return { composer, ...history, chat, thread, id, attach, newChat };
 }

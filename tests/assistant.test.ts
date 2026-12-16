@@ -1,0 +1,161 @@
+import { test, expect } from "bun:test";
+import { demo } from "../src/data/preview";
+import {
+	answer,
+	resolveSelection,
+	type Request,
+	unconfiguredService,
+} from "../src/features/chat/assistant";
+import sample from "../fixtures/reference-test.json";
+const base: Request = {
+	text: sample.question,
+	threadId: "study",
+	mode: "chat",
+	...resolveSelection(demo, [{ id: "channel-1", version: 1 }]),
+};
+test("exact evidence, citation order and removal", () => {
+	expect(base.sources.map((s) => s.id)).toEqual(sample.sourceIds);
+	const both = answer(base);
+	expect(both.text).toContain(sample.expectedExcerpt);
+	expect(
+		both.citations?.map((c) => ({
+			assetId: c.id,
+			startSeconds: c.startSeconds,
+		})),
+	).toEqual(sample.citations);
+	const one = answer({
+		...base,
+		...resolveSelection(demo, [{ id: "asset-8", version: 1 }]),
+	});
+	expect(one.citations?.map((c) => c.id)).toEqual(["asset-8"]);
+	expect(one.text).not.toContain("Both open");
+	expect(answer({ ...base, sources: [] }).text).toContain("transcript");
+	expect(
+		answer({ ...base, text: "What camera movement made this go viral?" }).text,
+	).toContain("cannot");
+	expect(answer({ ...base, text: "Book a taxi" }).text).toContain("video");
+});
+test("a specific moment overrides a channel selection and remains deduplicated", () => {
+	const selected = resolveSelection(demo, [
+		{ id: "channel-1", version: 1 },
+		{ id: "asset-5", version: 1, startSeconds: 3 },
+	]);
+	expect(selected.references).toHaveLength(2);
+	expect(answer({ ...base, ...selected }).citations?.[0]).toEqual({
+		id: "asset-5",
+		version: 1,
+		startSeconds: 3,
+	});
+});
+test("look up a phrase in the selected excerpts and report missing evidence", () => {
+	const search = { ...base, text: 'Which transcript mentions "the foam"?' };
+	const result = answer(search);
+	expect(result.citations).toEqual([
+		{ id: "asset-8", version: 1, startSeconds: 9 },
+	]);
+	expect(result.text).toContain("Then the foam brings it to shore.");
+	const other = resolveSelection(demo, [{ id: "asset-5", version: 1 }]);
+	const missing = answer({ ...search, ...other });
+	expect(missing.citations ?? []).toHaveLength(0);
+	expect(missing.text).toContain("excerpt");
+	expect(missing.text).not.toContain("Then the foam brings it to shore.");
+});
+test("pacing is grounded in the interval between the opening and next line", () => {
+	const result = answer({ ...base, text: "Compare the pacing of the hooks" });
+	expect(result.citations?.map((citation) => citation.startSeconds)).toEqual([
+		3, 4,
+	]);
+	expect(result.text).toContain("3 seconds");
+	expect(result.text).toContain("4 seconds");
+});
+test("temporary chats never claim the prompt was saved", async () => {
+	const response = await unconfiguredService.reply(
+		{ ...base, threadId: "temporary" },
+		new AbortController().signal,
+	);
+	expect(response.text).not.toContain("saved locally");
+});
+test("a timestamp outside the supplied excerpts cannot cite the last available line", () => {
+	const selected = resolveSelection(demo, [
+		{ id: "asset-5", version: 1, startSeconds: 38 },
+		{ id: "asset-8", version: 1, startSeconds: 5 },
+	]);
+	const result = answer({ ...base, ...selected });
+	expect(result.citations).toEqual([
+		{ id: "asset-8", version: 1, startSeconds: 4 },
+	]);
+	expect(result.text).toContain("00:38");
+	expect(result.text).toContain("unavailable");
+});
+test("complete package covers the requested duration with continuity", () => {
+	const result = answer({
+		...base,
+		mode: "work",
+		text: "Create a complete package for a 45-second vertical Short",
+	});
+	expect(result.outputs).toHaveLength(7);
+	const shots = result.outputs?.find((o) => o.kind === "Storyboard")?.shots;
+	expect(shots?.map((s) => [s.start, s.end])).toEqual([
+		[0, 3],
+		[3, 10],
+		[10, 22],
+		[22, 37],
+		[37, 45],
+	]);
+	for (const kind of ["Image prompts", "Video prompts"]) {
+		const content = result.outputs?.find((o) => o.kind === kind)?.content;
+		for (const shot of shots ?? []) expect(content).toContain(shot.id);
+		expect(content?.match(/yellow rain jacket/gi)).toHaveLength(5);
+	}
+	expect(result.outputs?.find((o) => o.kind === "Script")?.content).toContain(
+		"words",
+	);
+	const revised = answer({
+		...base,
+		mode: "work",
+		text: "Just the storyboard, now 30 seconds",
+		brief: result.brief,
+	});
+	expect(revised.outputs).toHaveLength(1);
+	expect(revised.outputs?.[0].shots?.[4].end).toBe(30);
+	expect(revised.brief?.character).toBe(result.brief?.character);
+	const board = answer({
+		...base,
+		mode: "work",
+		text: "Turn that script into a vertical storyboard.",
+		brief: result.brief,
+	});
+	expect(board.outputs?.map((item) => item.kind)).toEqual(["Storyboard"]);
+});
+test("reuse a saved voice with no video and no fabricated evidence", () => {
+	const sources = [
+		{ ...demo.assets[2], content: "Retain two beats of silence" },
+	];
+	const result = answer({
+		...base,
+		sources,
+		mode: "work",
+		text: "Write voice direction for a video about fossils",
+	});
+	expect(result.outputs?.[0].content).toContain(sources[0].content);
+	expect(result.citations ?? []).toHaveLength(0);
+	expect(result.brief?.topic).toContain("fossils");
+	expect(
+		answer({ ...base, sources, mode: "chat", text: "Compare the hooks" }).text,
+	).toContain("transcript");
+});
+test("reuse saved pace and pause instructions in both the script and voice", () => {
+	const voice = "Slowly at 90 words per minute. Pause twice after the opening.";
+	const result = answer({
+		...base,
+		mode: "work",
+		sources: [{ ...demo.assets[2], content: voice }],
+		text: "Write a script and voice direction for a Short about birds",
+	});
+	const script = result.outputs?.find((output) => output.kind === "Script");
+	const cues = result.outputs?.find((output) => output.kind === "Voice");
+	expect(script?.content).toContain("90 wpm");
+	expect(cues?.content).toContain(voice);
+	expect(cues?.content).not.toContain("125 words");
+	expect(cues?.content).not.toContain("one beat after the opening");
+});

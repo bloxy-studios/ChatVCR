@@ -131,3 +131,57 @@
 		top: 51px;
 	}
 }
+.editor {
+	width: min(100%, 776px);
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+	margin: 0 auto;
+	gap: 20px;
+	padding: 32px 20px;
+	flex: 1;
+	font-size: 14px;
+	line-height: 23px;
+	overflow-wrap: anywhere;
+}
+.editor .bar {
+	color: var(--muted);
+	font: var(--control);
+	gap: 12px;
+}
+.editor input {
+	font-size: 22px;
+	line-height: 32px;
+	font-weight: 500;
+	flex: none;
+	min-width: 0;
+	color: var(--white);
+}
+.editor textarea {
+	flex: 1;
+	min-height: 210px;
+	resize: none;
+	background: var(--surface-sidebar);
+	border-radius: 16px;
+	padding: 16px 20px;
+}
+.editor td:first-child {
+	width: 32%;
+	font-variant-numeric: tabular-nums;
+}
+.side-chat textarea {
+	flex: none;
+	min-height: 90px;
+}
+.side-chat .primary {
+	align-self: flex-end;
+}
+.side-chat .plain {
+	margin-top: 16px;
+}
+.workspace header .tabs {
+	min-width: 0;
+}
+.workspace-content:has(.results) {
+	padding-top: clamp(30px, 10vh, 120px);
+}

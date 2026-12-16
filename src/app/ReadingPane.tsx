@@ -4,7 +4,7 @@ import { Home, Modes, Composer } from "../features/chat/Home";
 import { History, type Positions } from "../features/chat/History";
 import { TasksButton } from "../features/workspace/Tasks";
 import { Menu } from "../ui/Float";
-import { useChat } from "../features/chat/useChat";
+import type { useChat } from "../features/chat/useChat";
 import type { useWorkspace } from "./useWorkspace";
 import type { Workspace } from "../data/model";
 import type { Repository } from "../data/repository";
@@ -14,17 +14,24 @@ interface Props {
 		data: Workspace;
 		client: Repository;
 	};
+	conversation: ReturnType<typeof useChat>;
 	hidden: boolean;
 	toggle: () => void;
 	split: boolean;
 	open: () => void;
 }
-export function ReadingPane({ store, hidden, toggle, split, open }: Props) {
+export function ReadingPane({
+	store,
+	conversation,
+	hidden,
+	toggle,
+	split,
+	open,
+}: Props) {
 	const { temporary, setTemporary, data } = store;
-	const { id, thread, chat, messages, failed, retry, composer } =
-		useChat(store);
+	const { id, thread, chat, messages, failed, retry, composer } = conversation;
 	const positions = useRef<Positions>(new Map());
-	const [work, setWork] = useState(true);
+	const { work, toggle: toggleMode } = composer;
 	const [projectMenu, setProjectMenu] = useState<HTMLElement>();
 	const notify = (text: string) => store.notify({ text });
 	const homeProps = {
@@ -56,7 +63,7 @@ export function ReadingPane({ store, hidden, toggle, split, open }: Props) {
 						<Icon name="ChevronDown" size={12} />
 					</button>
 				) : (
-					<Modes work={work} toggle={() => setWork(!work)} />
+					<Modes work={work} toggle={toggleMode} />
 				)}
 				<div className="spacer" data-tauri-drag-region="" />
 				{thread ? (
@@ -107,7 +114,7 @@ export function ReadingPane({ store, hidden, toggle, split, open }: Props) {
 					</div>
 				</>
 			) : (
-				<Home {...homeProps} suggestions={data.suggestions} />
+				<Home {...homeProps} />
 			)}
 			{projectMenu && (
 				<Menu

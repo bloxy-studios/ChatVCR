@@ -1,8 +1,14 @@
 // Each profile owns a separate database with one workspace index. Message
 // bodies live in an append-only table so moves never rewrite transcripts.
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, TransactionBehavior, params};
+mod creator;
+mod migration;
+mod turns;
+use creator::{Asset, Channel, Output, Reference, SaveAsset};
+pub use migration::{load, migrate};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use turns::{Mode, Turn};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -10,6 +16,8 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub struct Named {
     id: String,
     name: String,
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -17,6 +25,8 @@ pub struct Preferences {
     group: String,
     sort: String,
     hidden: Vec<String>,
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -29,7 +39,17 @@ pub struct Chat {
     connection: String,
     tags: Vec<String>,
     project: Option<String>,
-    outputs: Vec<Value>,
+    #[serde(default)]
+    mode: Mode,
+    #[serde(default, rename = "channelId", skip_serializing_if = "Option::is_none")]
+    channel_id: Option<String>,
+    #[serde(default)]
+    references: Vec<Reference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    brief: Option<Value>,
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
+    outputs: Vec<Output>,
     sources: Vec<Value>,
     #[serde(default, skip_serializing)]
     messages: Vec<Value>,
@@ -45,6 +65,14 @@ pub struct Workspace {
     sections: Vec<Named>,
     pub chats: Vec<Chat>,
     preferences: Preferences,
+    #[serde(default)]
+    assets: Vec<Asset>,
+    #[serde(default)]
+    channels: Vec<Channel>,
+    #[serde(default)]
+    kept: Vec<String>,
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
 }
 
 #[derive(Deserialize)]
@@ -65,13 +93,28 @@ pub enum Action {
         id: String,
         other: String,
     },
-    Send {
+    Send(Box<Turn>),
+    SaveAsset(SaveAsset),
+    Link {
         id: String,
-        #[serde(rename = "messageId")]
-        message_id: String,
-        role: String,
-        text: String,
-        project: Option<String>,
+        token: String,
+    },
+    Sync {
+        id: String,
+        token: String,
+        #[serde(default)]
+        retry: bool,
+    },
+    Advance {
+        id: String,
+        token: String,
+        cursor: usize,
+    },
+    Unlink {
+        id: String,
+    },
+    Keep {
+        id: String,
     },
 }
 
@@ -93,49 +136,17 @@ fn initial(demo: bool) -> Result<Workspace> {
         projects: vec![],
         sections: vec![],
         chats: vec![],
+        assets: vec![],
+        channels: vec![],
+        kept: vec![],
+        extra: Default::default(),
         preferences: Preferences {
             group: "By project".into(),
             sort: "Last updated".into(),
-            hidden: vec!["Codex".into()],
+            hidden: vec![],
+            extra: Default::default(),
         },
     })
-}
-
-pub fn migrate(db: &mut Connection, demo: bool) -> Result<()> {
-    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-    if version == 1 {
-        return Ok(());
-    }
-    if version != 0 {
-        return Err("Unsupported workspace version".into());
-    }
-    tx.execute_batch(
-        "CREATE TABLE workspace(id TEXT PRIMARY KEY, data TEXT NOT NULL);
- CREATE TABLE messages(id TEXT PRIMARY KEY,chat TEXT NOT NULL,body TEXT NOT NULL);
- CREATE INDEX by_chat ON messages(chat);
- PRAGMA user_version=1;",
-    )?;
-    let data = initial(demo)?;
-    tx.execute(
-        "INSERT INTO workspace VALUES(?1,?2)",
-        params![data.id, serde_json::to_string(&data)?],
-    )?;
-    for chat in data.chats {
-        for message in chat.messages {
-            tx.execute(
-                "INSERT INTO messages VALUES(?1,?2,?3)",
-                params![message["id"].as_str(), chat.id, message.to_string()],
-            )?;
-        }
-    }
-    tx.commit()?;
-    Ok(())
-}
-
-pub fn load(db: &Connection) -> Result<Workspace> {
-    let data: String = db.query_row("SELECT data FROM workspace", [], |row| row.get(0))?;
-    Ok(serde_json::from_str(&data)?)
 }
 
 pub fn thread(db: &Connection, workspace: &str, id: &str) -> Result<Vec<Value>> {
@@ -174,6 +185,7 @@ impl Workspace {
         self.sections.push(Named {
             id,
             name: name.into(),
+            extra: Default::default(),
         });
         Ok(())
     }
@@ -185,23 +197,50 @@ impl Workspace {
         }
         let chat = self.chat(&id)?;
         chat.placement = to.clone();
+        if to == "archived" {
+            return Ok(());
+        }
         let mut reveal = chat.tags.clone();
-        reveal.push(chat.connection.clone());
+        reveal.push(
+            match chat.mode {
+                Mode::Work => "Work",
+                Mode::Chat => "Chat",
+            }
+            .into(),
+        );
+        if chat.channel_id.is_some() {
+            reveal.push("Channel research".into());
+        }
         if chat.project.is_some() {
             reveal.push("Project chats".into())
         }
         if to == "pinned" {
             reveal.push("Pinned".into())
         }
-        if to != "archived" {
-            self.preferences.hidden.retain(|v| !reveal.contains(v))
+        let filter = |kind: &str| match kind {
+            "Script" | "Hooks" => "Scripts",
+            "Storyboard" => "Storyboards",
+            "Voice" => "Voiceovers",
+            _ => "Other files",
+        };
+        for output in &chat.outputs {
+            reveal.push(filter(&output.kind).into());
         }
+        for asset in self
+            .assets
+            .iter()
+            .filter(|a| a.chat_id.as_ref() == Some(&id))
+        {
+            reveal.push("Saved drafts".into());
+            reveal.push(filter(&asset.kind).into());
+        }
+        self.preferences.hidden.retain(|v| !reveal.contains(v));
         Ok(())
     }
     fn set_preferences(&mut self, value: Preferences) -> Result<()> {
         if !matches!(
             value.group.as_str(),
-            "By project" | "By connection" | "In one list"
+            "By project" | "By channel" | "In one list"
         ) || !matches!(value.sort.as_str(), "Manual order" | "Last updated")
             || value.hidden.len() > 11
             || value.hidden.iter().any(|v| {
@@ -209,15 +248,15 @@ impl Workspace {
                     v.as_str(),
                     "Pinned"
                         | "Projects"
-                        | "ChatVCR"
-                        | "Codex"
-                        | "Pages"
-                        | "Slides"
-                        | "Sheets"
+                        | "Chat"
+                        | "Work"
+                        | "Scripts"
+                        | "Storyboards"
+                        | "Voiceovers"
                         | "Other files"
                         | "Project chats"
-                        | "Chats from your dot"
-                        | "Scheduled runs"
+                        | "Channel research"
+                        | "Saved drafts"
                 )
             })
         {
@@ -237,78 +276,6 @@ impl Workspace {
         self.chat(id)?.position = std::mem::replace(&mut second.position, position);
         Ok(())
     }
-    fn append(
-        &mut self,
-        db: &Connection,
-        id: String,
-        message_id: String,
-        role: String,
-        text: String,
-        project: Option<String>,
-    ) -> Result<()> {
-        let text = text.trim();
-        if !valid_id(&id)
-            || !valid_id(&message_id)
-            || !matches!(role.as_str(), "user" | "assistant")
-            || text.is_empty()
-            || text.chars().count() > 32000
-        {
-            return Err("Invalid message".into());
-        }
-        let body = json!({"id":message_id,"role":role,"text":text}).to_string();
-        let existing: Option<(String, String)> = db
-            .query_row(
-                "SELECT chat,body FROM messages WHERE id=?1",
-                [&message_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
-        if let Some((chat, saved)) = existing {
-            return if chat == id && saved == body {
-                Ok(())
-            } else {
-                Err("Conflicting message".into())
-            };
-        }
-        let updated = self.chats.iter().map(|c| c.updated).max().unwrap_or(0) + 1;
-        if let Some(chat) = self.chats.iter_mut().find(|c| c.id == id) {
-            chat.updated = updated;
-        } else {
-            if role != "user"
-                || project
-                    .as_ref()
-                    .is_some_and(|p| !self.projects.iter().any(|x| x.id == *p))
-            {
-                return Err("Invalid new chat".into());
-            }
-            let title = text
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .chars()
-                .take(64)
-                .collect();
-            self.chats.push(Chat {
-                id: id.clone(),
-                title,
-                updated,
-                position: self.chats.len() as i64,
-                placement: "recents".into(),
-                connection: "ChatVCR".into(),
-                tags: vec![],
-                project,
-                outputs: vec![],
-                sources: vec![],
-                messages: vec![],
-            });
-            self.place(id.clone(), "recents".into())?;
-        }
-        db.execute(
-            "INSERT INTO messages VALUES(?1,?2,?3)",
-            params![message_id, id, body],
-        )?;
-        Ok(())
-    }
 }
 
 pub fn update(db: &mut Connection, workspace: &str, action: Action) -> Result<Workspace> {
@@ -322,18 +289,15 @@ pub fn update(db: &mut Connection, workspace: &str, action: Action) -> Result<Wo
         Action::Move { id, to } => data.place(id, to)?,
         Action::Preferences { value } => data.set_preferences(value)?,
         Action::Swap { id, other } => data.swap(&id, &other)?,
-        Action::Send {
-            id,
-            message_id,
-            role,
-            text,
-            project,
-        } => data.append(&tx, id, message_id, role, text, project)?,
+        Action::Send(turn) => data.append(&tx, *turn)?,
+        Action::SaveAsset(asset) => data.save_asset(&tx, asset)?,
+        Action::Keep { id } => data.keep(id)?,
+        Action::Link { id, token } => data.channel(&id)?.start(&tx, &token, true, false)?,
+        Action::Sync { id, token, retry } => data.channel(&id)?.start(&tx, &token, false, retry)?,
+        Action::Advance { id, token, cursor } => data.channel(&id)?.advance(&tx, &token, cursor)?,
+        Action::Unlink { id } => data.channel(&id)?.unlink(&tx)?,
     }
-    tx.execute(
-        "UPDATE workspace SET data=?1 WHERE id=?2",
-        params![serde_json::to_string(&data)?, workspace],
-    )?;
+    migration::write_index(&tx, &data)?;
     tx.commit()?;
     Ok(data)
 }

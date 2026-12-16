@@ -1,12 +1,12 @@
 /// <reference types="bun" />
 import { reducePreview } from "../src/data/preview";
-import demo from "../fixtures/demo.json";
+import { demo } from "../src/data/preview";
 import { test, expect } from "bun:test";
 import { visibleChats, sectionError } from "../src/data/model";
 test("demo ordering and default filters", () => {
 	const data = demo;
 	expect(visibleChats(data, "recents").map((c) => c.title)).toHaveLength(10);
-	expect(visibleChats(data, "recents")[0].title).toBe("Plan Shorts Studio App");
+	expect(visibleChats(data, "recents")[0].title).toBe("Why the ocean glows");
 	expect(visibleChats(data, "pinned")).toHaveLength(2);
 });
 test("section validation", () => {
@@ -25,45 +25,45 @@ test("moving only changes placement and visibility", () => {
 	});
 	const moved = reducePreview(section, {
 		kind: "move",
-		id: "demo-01",
+		id: "chat-1",
 		to: "s-1",
 	});
 	expect(visibleChats(moved.data, "recents")).toHaveLength(9);
-	expect(visibleChats(moved.data, "s-1")[0].id).toBe("demo-01");
+	expect(visibleChats(moved.data, "s-1")[0].id).toBe("chat-1");
 	expect(() =>
-		reducePreview(section, { kind: "move", id: "demo-01", to: "missing" }),
+		reducePreview(section, { kind: "move", id: "chat-1", to: "missing" }),
 	).toThrow();
 	expect(() =>
 		reducePreview(section, { kind: "section", id: "s-2", name: "VIDEO IDEAS" }),
 	).toThrow();
 	const pinned = reducePreview(moved, {
 		kind: "move",
-		id: "demo-01",
+		id: "chat-1",
 		to: "pinned",
 	});
 	const archived = reducePreview(pinned, {
 		kind: "move",
-		id: "demo-01",
+		id: "chat-1",
 		to: "archived",
 	});
 	expect(visibleChats(archived.data, "pinned")).toHaveLength(2);
 	expect(
-		reducePreview(archived, { kind: "move", id: "demo-01", to: "recents" }),
+		reducePreview(archived, { kind: "move", id: "chat-1", to: "recents" }),
 	).toEqual({ ...seed, data: { ...demo, sections: section.data.sections } });
 });
 test("manual sort and filters are independent", () => {
 	const prefs = {
 		...demo.preferences,
 		sort: "Manual order",
-		hidden: ["Pages"],
+		hidden: ["Project chats"],
 	};
 	const state = reducePreview(seed, { kind: "preferences", value: prefs });
 	const swapped = reducePreview(state, {
 		kind: "swap",
-		id: "demo-02",
-		other: "demo-03",
+		id: "chat-2",
+		other: "chat-3",
 	});
-	expect(visibleChats(swapped.data, "recents")[0].id).toBe("demo-03");
+	expect(visibleChats(swapped.data, "recents")[0].id).toBe("chat-3");
 	expect(swapped.data.chats.length).toBe(12);
 });
 test("first send is idempotent and rejects empty input", () => {
