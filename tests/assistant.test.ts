@@ -670,6 +670,24 @@ test("lengths after the cold open are independent of the full video duration", (
 	);
 	expect(defaultOpening.brief?.duration).toBe(30);
 });
+test("the duration of the footage belongs to the video, even after a timed opening", () => {
+	for (const text of [
+		"Write a 6-second cold open for 30 seconds of archival footage.",
+		"Draft a 6-second cold open for 30 seconds.",
+		"Draft a 6-second cold-open script for a 30-second nature documentary.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.outputs?.[0].content).toContain("00:00 – 00:06 · Cold open");
+		expect(result.brief?.duration).toBe(30);
+	}
+	const untimed = answer({
+		...base,
+		mode: "work",
+		text: "Write a cold open for 30 seconds of archival footage.",
+	});
+	expect(untimed.text).toContain("00:00 – 00:10 · Cold open");
+	expect(untimed.brief?.duration).toBe(30);
+});
 test("short Work scripts fit their shot times at the selected narration pace", () => {
 	for (const { topic, pace } of [
 		{ topic: "fossils", pace: 125 },

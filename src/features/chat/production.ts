@@ -31,13 +31,24 @@ const oceanTopic =
 const durationPattern =
 	/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi;
 
-function openingLength(text: string, match: RegExpExecArray): boolean {
+function openingLength(
+	text: string,
+	match: RegExpExecArray,
+	hasOpening: boolean,
+): boolean {
 	const after = text.slice(match.index + match[0].length);
 	if (/^\s+cold[ -]open\b/i.test(after)) return true;
-	// In "a cold open for 30 seconds of video" the duration names the video.
-	if (/^\s+(?:of\s+)?(?:video|film|short|reel|episode|clip)\b/i.test(after))
-		return false;
 	const before = text.slice(0, match.index).trimEnd();
+	// "For 6 seconds" can time an opening. Once it has a length, or when
+	// "of" introduces the material, "for" describes the larger piece.
+	if (/\bfor$/i.test(before) && (hasOpening || /^\s+of\b/i.test(after)))
+		return false;
+	if (
+		/^\s+(?:of\s+)?(?:video|film|short|reel|episode|clip|footage)\b/i.test(
+			after,
+		)
+	)
+		return false;
 	return /\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
 		before,
 	);
@@ -46,18 +57,18 @@ function openingLength(text: string, match: RegExpExecArray): boolean {
 function requestedTiming(text: string, openingOnly: boolean) {
 	const durations = text.matchAll(durationPattern);
 	// A request can specify both the opening length and the whole video length.
-	let opening = openingOnly ? 10 : undefined;
+	let opening: number | undefined;
 	let video: number | undefined;
 	for (const match of durations) {
 		const seconds = Math.round(
 			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
 		);
-		if (openingOnly && openingLength(text, match))
+		if (openingOnly && openingLength(text, match, opening !== undefined))
 			opening = Math.max(1, Math.min(600, seconds));
 		else video ??= seconds;
 		if (!openingOnly) break;
 	}
-	return { opening, video };
+	return { opening: openingOnly ? (opening ?? 10) : undefined, video };
 }
 
 function briefFor(
