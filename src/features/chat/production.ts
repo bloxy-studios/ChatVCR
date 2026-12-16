@@ -375,7 +375,13 @@ function outputRequest(text: string) {
 
 function sourceConjunction(join: string, index: number, input: string): string {
 	const next = input.slice(index + join.length);
-	if (/^\s+storyboard\s+(?:it|this|that|the|my|our|a|an)\b/i.test(next))
+	// A relative clause ("storyboard that I attached") still describes
+	// the input. A standalone pronoun is the object of a new command.
+	if (
+		/^\s+storyboard\s+(?:(?:it|the|my|our|a|an)\b|(?:this|that)\b(?!\s+(?:I|we|you|they|she|he|was|is|has|had)\b))/i.test(
+			next,
+		)
+	)
 		return join;
 	const clause =
 		input

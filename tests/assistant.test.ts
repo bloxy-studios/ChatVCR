@@ -258,9 +258,20 @@ test("combined storyboard and prompt requests generate one new shared sequence",
 		for (const shot of shots ?? []) expect(prompts).toContain(shot.action);
 	}
 });
+test("a relative clause can qualify a storyboard in a list of sources", () => {
+	for (const text of [
+		"Write a script from both the notes and storyboard that I attached",
+		"Write a script from my notes and storyboard that was uploaded",
+	]) {
+		expect(
+			answer({ ...base, mode: "work", text }).outputs?.map((o) => o.kind),
+		).toEqual(["Script"]);
+	}
+});
 test("an imperative after a source list starts another Work instruction", () => {
 	for (const text of [
 		"Write a script from my notes and storyboard it",
+		"Write a script from my notes and storyboard that.",
 		"Write a script from notes and storyboard the opening",
 	]) {
 		expect(
