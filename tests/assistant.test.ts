@@ -633,6 +633,8 @@ test("a cold open script names one opening, while separate deliverables stay sep
 		"Write a 6-second cold open, ending just before the reveal.",
 		"Write a 6-second cold open, ending on a wide shot, then fade to black.",
 		"Write a 6-second cold open, ending with a turn, pause, and cut to black.",
+		"Write a 6-second cold open, ending with a pan and a reveal of her face.",
+		"Draft a 6-second cold open script, ending on a close-up and a reveal of the logo.",
 	]) {
 		const result = answer({ ...base, mode: "work", text });
 		expect(result.outputs?.map((o) => o.name)).toEqual(["Cold open"]);

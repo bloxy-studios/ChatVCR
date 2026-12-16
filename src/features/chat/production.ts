@@ -563,15 +563,19 @@ function onlyColdOpen(intent: string): boolean {
 	)
 		return false;
 	const after = output.slice(opening.index + opening[0].length);
-	// A direction can sit between beats. Inspect each list item independently
-	// so a comma before "and" or an intervening camera cue cannot hide a beat.
-	const items = after.split(/, *| (?:and|plus|then|followed by) /i).slice(1);
-	const beat =
-		/^(?:(?:a|an|the|one|two|three|\d+) (?:[\w-]+ ){0,2})?(?:scenes?|beats?|setup|discovery|reveal|payoff|ending|outro|loop)\b/i;
-	for (const item of items) {
-		const label = item.replace(/^(?:and|plus|then|followed by) /i, "");
-		if (!/^ending \S/i.test(label) && beat.test(label)) return false;
-	}
+	// Within an ending cue, coordinated camera movements ("a pan and a
+	// reveal of her face") belong together. A new structural beat or an
+	// explicit sequence boundary ends that cue.
+	const beats = after.replace(
+		/, *ending (?!and |then |plus |followed by )[^,;.!?\n]*?(?=[,;.!?\n]|$| (?:then|plus|followed by) | and (?:a |an |the )?(?:payoff|outro|ending|loop|(?:final )?scene)\b)/gi,
+		"",
+	);
+	if (
+		/(?:, *| (?:and|plus|then|followed by) )(?:(?:a|an|the|one|two|three|\d+) (?:[\w-]+ ){0,2})?(?:scenes?|beats?|setup|discovery|reveal|payoff|ending|outro|loop)\b/i.test(
+			beats,
+		)
+	)
+		return false;
 	const rest = output.slice(0, opening.index) + after;
 	return !formats.some(([, , pattern]) => pattern.test(rest));
 }
