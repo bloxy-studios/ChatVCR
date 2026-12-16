@@ -1,0 +1,500 @@
+{
+  "id": "demo",
+  "name": "Abdul's Workspace",
+  "tier": "Business",
+  "suggestions": [
+    "SLU needs Form 1–4 marksheets. Draft a school records request.",
+    "Clera suggested a résumé refocus. Rewrite your technical project bullets.",
+    "No Excuses Fund closes tonight. Prepare Folve’s application."
+  ],
+  "projects": [
+    {
+      "id": "project-0",
+      "name": "Micro1"
+    },
+    {
+      "id": "project-1",
+      "name": "Veyra"
+    },
+    {
+      "id": "project-2",
+      "name": "Deriv"
+    },
+    {
+      "id": "project-3",
+      "name": "Locked chats"
+    }
+  ],
+  "sections": [],
+  "chats": [
+    {
+      "id": "demo-01",
+      "title": "Plan Shorts Studio App",
+      "messages": [
+        {
+          "role": "user",
+          "time": "Today 4:40 AM",
+          "text": "Hey, I’ve been thinking about what it takes to make a YouTube Short work. I want to study how creators write their scripts, how they cut between shots and how the voiceover sounds.\n\nCould we build an app where I paste a channel link, like Zach D Films, and it brings in the videos? I’d like it to transcribe each one with ElevenLabs or LiveKit, then save the transcript as JSON. I already have LiveKit credits.\n\nEach channel should have its own folder. Inside it I’d want the transcripts, titles and descriptions organized so I can open any video and find the original script. I also want to compare a few videos and see how the creator keeps people watching.",
+          "more": "Could the import run in the background? I want to start asking questions as soon as the first transcript is ready. Then I could pick a different subject, write my own hook and plan a 45-second video.",
+          "id": "demo-01-m0"
+        },
+        {
+          "role": "assistant",
+          "activity": "Worked for 10m 48s",
+          "paragraphs": [
+            "Abdul, I’d build a local-first research studio for short videos. You could compare how different creators open a story, then turn what you learn into a script of your own.",
+            "I’d use Tauri 2 for the desktop app. The import can run in the background while you read the first transcript.",
+            "Here are the product plan and the technical spec."
+          ],
+          "cards": [
+            {
+              "name": "Shorts_Studio_Blueprint.pdf",
+              "caption": "PDF  ·  8 pages"
+            },
+            {
+              "name": "Riffwing_Spec.md",
+              "caption": "Document"
+            }
+          ],
+          "id": "demo-01-m1"
+        },
+        {
+          "role": "user",
+          "time": "Today 1:13 PM",
+          "text": "For the name I need something like ChatGPT\n\nSame style and typography. Chat(what)?",
+          "id": "demo-01-m2"
+        },
+        {
+          "role": "assistant",
+          "activity": "Worked for 1m 40s",
+          "comparison": [
+            {
+              "name": "ChatVCR",
+              "tools": [
+                "New chat",
+                "Search chats",
+                "Sources"
+              ]
+            },
+            {
+              "name": "ChatVCA",
+              "tools": [
+                "New chat",
+                "Search chats",
+                "Sources"
+              ]
+            },
+            {
+              "name": "ChatVCS",
+              "tools": [
+                "New chat",
+                "Search chats",
+                "Sources"
+              ]
+            }
+          ],
+          "intro": "I’d pair Chat with three uppercase letters and keep the wordmark in a clean, bold typeface.",
+          "table": {
+            "headers": [
+              "Name",
+              "Meaning"
+            ],
+            "rows": [
+              [
+                "ChatVCR",
+                "Video Content Research"
+              ],
+              [
+                "ChatVCA",
+                "Video Creation Assistant"
+              ],
+              [
+                "ChatVCS",
+                "Video Creation Studio"
+              ],
+              [
+                "ChatVCL",
+                "Video Creation Lab"
+              ],
+              [
+                "ChatVCT",
+                "Video Creation Toolkit"
+              ]
+            ]
+          },
+          "paragraphs": [
+            "My favorite is ChatVCR. It’s easy to pronounce, and the initials already have a connection to video.",
+            "ChatVCA is my second choice because it describes what the app does.",
+            "Domain and trademark availability still need verification."
+          ],
+          "id": "demo-01-m3"
+        },
+        {
+          "role": "user",
+          "text": "What font",
+          "id": "demo-01-m4"
+        },
+        {
+          "role": "assistant",
+          "activity": "Worked for 16s",
+          "intro": "OpenAI’s brand typeface is OpenAI Sans.",
+          "citation": "OpenAI",
+          "description": "For the mockup, I’d use Inter, a free, open-source alternative.",
+          "list": [
+            "Logo  Inter Bold (700)",
+            "Headings  Inter Semibold (600)",
+            "Body  Inter Regular (400)",
+            "Logo letter spacing  −0.04em"
+          ],
+          "linkLabel": "Download Inter",
+          "id": "demo-01-m5"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Shorts_Studio_Blueprint.pdf",
+          "type": "PDF",
+          "id": "demo-01-o0"
+        },
+        {
+          "name": "Shorts_Studio_Spec.md",
+          "type": "Doc",
+          "id": "demo-01-o1"
+        },
+        {
+          "name": "Shorts_Studio_Router.zip",
+          "type": "File",
+          "id": "demo-01-o2"
+        },
+        {
+          "name": "Riffwing_Brand_and_UX.pdf",
+          "type": "PDF",
+          "id": "demo-01-o3"
+        },
+        {
+          "name": "Riffwing_Spec.md",
+          "type": "Doc",
+          "id": "demo-01-o4"
+        },
+        {
+          "name": "ChatGPT_Desktop_Reference.jpg",
+          "type": "Image",
+          "id": "demo-01-o5"
+        },
+        {
+          "name": "Riffwing’s cinematic wheel study",
+          "type": "Image",
+          "id": "demo-01-o6"
+        },
+        {
+          "name": "Riffwing writing desk",
+          "type": "Image",
+          "id": "demo-01-o7"
+        },
+        {
+          "name": "Riffwing cinematic contact sheet",
+          "type": "Image",
+          "id": "demo-01-o8"
+        },
+        {
+          "name": "Riffwing blank workspace",
+          "type": "Image",
+          "id": "demo-01-o9"
+        },
+        {
+          "name": "Riffwing new project setup",
+          "type": "Image",
+          "id": "demo-01-o10"
+        },
+        {
+          "name": "Riffwing physics chat",
+          "type": "Image",
+          "id": "demo-01-o11"
+        },
+        {
+          "name": "ChatVCR, ChatVCA and ChatVCS",
+          "type": "Image",
+          "id": "demo-01-o12",
+          "preview": "comparison"
+        }
+      ],
+      "sources": [
+        {
+          "id": "demo-01-s0",
+          "name": "Web search",
+          "entries": [
+            "OpenAI Sans",
+            "Inter typeface"
+          ]
+        },
+        {
+          "id": "demo-01-s1",
+          "name": "Library",
+          "entries": []
+        },
+        {
+          "id": "demo-01-s2",
+          "name": "Files",
+          "entries": [
+            "Shorts_Studio_Spec.md",
+            "Riffwing_Spec.md"
+          ]
+        }
+      ],
+      "placement": "recents",
+      "position": 0,
+      "updated": 100,
+      "connection": "ChatVCR",
+      "tags": [
+        "Pages",
+        "Other files"
+      ]
+    },
+    {
+      "id": "demo-02",
+      "title": "Analyze a YouTube Short",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Why does this opening work?",
+          "id": "demo-02-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "The first line makes a promise the viewer can check. The next shot shows the result, then the narrator explains the surprising part. Keep the answer just out of reach until the final shot.",
+          "id": "demo-02-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 1,
+      "updated": 99,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-03",
+      "title": "Three opening hooks",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Give me three hooks for a Short about a wheel moving backward.",
+          "id": "demo-03-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Why is this wheel spinning backward while the car moves forward?\n\nWatch the white mark on the tire. Where did it go?\n\nThis car is doing 60. Its wheels seem to disagree.",
+          "id": "demo-03-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 2,
+      "updated": 98,
+      "connection": "ChatVCR",
+      "tags": [
+        "Chats from your dot"
+      ],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-04",
+      "title": "The Bride’s Side character sheets",
+      "messages": [
+        {
+          "role": "user",
+          "text": "What should each character sheet show?",
+          "id": "demo-04-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Use three equal columns. Put a close-up of the face on the left, a full-length front view in the middle, and a full-length back view on the right. Keep the clothes and lighting consistent.",
+          "id": "demo-04-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 3,
+      "updated": 97,
+      "connection": "ChatVCR",
+      "tags": [
+        "Sheets"
+      ],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-05",
+      "title": "Narrator voice direction",
+      "messages": [
+        {
+          "role": "user",
+          "text": "How should the narrator deliver the last line?",
+          "id": "demo-05-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Let the music fall away. Take a short breath, lower the pitch, then say the last line as if you’ve just noticed something the audience missed.",
+          "id": "demo-05-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 4,
+      "updated": 96,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-06",
+      "title": "K-drama pilot outline",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Give me a cliffhanger for the first episode.",
+          "id": "demo-06-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "The bride walks down the aisle past six rows of empty chairs. Just before she reaches the altar, every guest on her side stands up outside the glass doors.",
+          "id": "demo-06-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 5,
+      "updated": 95,
+      "connection": "ChatVCR",
+      "tags": [
+        "Scheduled runs"
+      ],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-07",
+      "title": "Channel name ideas",
+      "messages": [
+        {
+          "role": "user",
+          "text": "How do I narrow down my channel names?",
+          "id": "demo-07-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Read each name once as a spoken introduction. Ask a friend to spell it from memory. Keep the names they can say, spell, and remember the next day.",
+          "id": "demo-07-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 6,
+      "updated": 94,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-08",
+      "title": "Storyboard a 45-second scene",
+      "messages": [
+        {
+          "role": "user",
+          "text": "How should I pace a 45-second scene?",
+          "id": "demo-08-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Use the first five seconds to show the problem. Give the character twenty seconds to try to fix it. Show the consequence for fifteen seconds, then hold the last five seconds for the reveal.",
+          "id": "demo-08-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 7,
+      "updated": 93,
+      "connection": "ChatVCR",
+      "tags": [
+        "Slides"
+      ],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-09",
+      "title": "Folve product demo",
+      "messages": [
+        {
+          "role": "user",
+          "text": "What should I show first in the Folve demo?",
+          "id": "demo-09-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "Open on the finished dish. Cut to a cook tapping the video to see exactly how much of an ingredient to add. Finish on the same dish coming out of their own oven.",
+          "id": "demo-09-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 8,
+      "updated": 92,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "demo-10",
+      "title": "Write a video description",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Write a short description for the wheel video.",
+          "id": "demo-10-m0"
+        },
+        {
+          "role": "assistant",
+          "text": "A car speeds forward, but its wheels look like they’re turning backward. Follow one mark on the tire to see what happens between frames.",
+          "id": "demo-10-m1"
+        }
+      ],
+      "placement": "recents",
+      "position": 9,
+      "updated": 91,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "pin-0",
+      "title": "Build ClipMad System",
+      "messages": [],
+      "placement": "pinned",
+      "position": 10,
+      "updated": 90,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    },
+    {
+      "id": "pin-1",
+      "title": "Naming questions for startup",
+      "messages": [],
+      "placement": "pinned",
+      "position": 11,
+      "updated": 89,
+      "connection": "ChatVCR",
+      "tags": [],
+      "sources": [],
+      "outputs": []
+    }
+  ],
+  "preferences": {
+    "group": "By project",
+    "sort": "Last updated",
+    "hidden": [
+      "Codex"
+    ]
+  }
+}

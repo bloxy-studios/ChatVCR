@@ -1,51 +1,98 @@
+import { Panel } from "./features/workspace/Panel";
+import { useMedia } from "./app/useMedia";
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { Tool, Icon } from "./ui/Icon";
+import { ReadingPane } from "./app/ReadingPane";
+import { Sidebar } from "./features/sidebar/Sidebar";
+import { useWorkspace } from "./app/useWorkspace";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+export default function App() {
+	const store = useWorkspace();
+	const { data, notice, notify, client } = store;
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
-  return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
-  );
+	const [collapsed, hide] = useState(false);
+	const [drawer, show] = useState(false);
+	const [split, setSplit] = useState(false);
+	const [maximized, maximize] = useState(false);
+	const narrow = useMedia("(max-width:740px)");
+	const hidden = narrow ? !drawer : collapsed;
+	const toggle = () => (narrow ? show(!drawer) : hide(!collapsed));
+	const small = useMedia("(max-width:989px)");
+	const overlay = narrow || (!hidden && small);
+	const full = split && (maximized || overlay);
+	function close() {
+		setSplit(false);
+		maximize(false);
+	}
+	const unavailable = () => notify({ text: "Not available in this preview" });
+	if (!data || !client)
+		return (
+			<div className="loading">
+				{store.failed ? (
+					<>
+						<p>Couldn’t open your workspace.</p>
+						<button type="button" onClick={store.reload}>
+							Retry
+						</button>
+					</>
+				) : (
+					"Opening ChatVCR…"
+				)}
+			</div>
+		);
+	return (
+		<div
+			className={`shell${hidden ? " hidden-rail" : ""}${split ? " split" : ""}${full ? " maximized" : ""}`}
+		>
+			<Sidebar
+				{...store}
+				data={data}
+				go={(id) => {
+					store.go(id);
+					show(false);
+					if (narrow) close();
+				}}
+				toggle={toggle}
+				unavailable={unavailable}
+			/>
+			<ReadingPane
+				store={{ ...store, data, client }}
+				hidden={hidden}
+				toggle={toggle}
+				split={split}
+				open={() => setSplit(true)}
+			/>
+			{split && (
+				<Panel
+					close={close}
+					maximized={maximized}
+					maximize={() => maximize(!maximized)}
+					chat={!!store.active || store.local.length > 0}
+					toggle={hidden && full ? toggle : undefined}
+					outputs={data.chats.flatMap((c) => c.outputs)}
+					notify={(text) => notify({ text })}
+					overlay={overlay}
+				/>
+			)}
+			{notice && (
+				<div className="toast" role="status">
+					{notice.action === "Undo" && <Icon name="Archive" />}
+					{notice.text}
+					<span className="spacer" />
+					{notice.action && (
+						<button
+							type="button"
+							onClick={() => {
+								notify(undefined);
+								notice.run?.();
+							}}
+						>
+							{notice.action}
+						</button>
+					)}
+					<Tool icon="X" label="Dismiss" onClick={() => notify(undefined)} />
+				</div>
+			)}
+		</div>
+	);
 }
-
-export default App;
