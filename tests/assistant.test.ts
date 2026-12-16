@@ -706,8 +706,21 @@ test("the duration of the footage belongs to the video, even after a timed openi
 	expect(untimed.text).toContain("00:00 – 00:10 · Cold open");
 	expect(untimed.brief?.duration).toBe(30);
 });
+test("scene and shot lengths do not set the runtime of a full video", () => {
+	for (const text of [
+		"Write a script with two 5-second scenes in a 30-second video.",
+		"Write a script with two scenes of 5 seconds each for a 30-second Short.",
+		"Write a script with a 5-second shot, then a reveal. Make it 30 seconds.",
+		"Write a 30-second script with two 5-second scenes.",
+	]) {
+		const result = answer({ ...base, mode: "work", text });
+		expect(result.brief?.duration).toBe(30);
+		expect(result.outputs?.[0].content).toContain("00:30 · Loop");
+	}
+});
 test("full scripts time the opening separately from the entire sequence", () => {
 	for (const text of [
+		"Write a full script with a 6-second cold open and two 5-second scenes in a 30-second video.",
 		"Write a full script for a 6-second cold open, two scenes and a payoff for a 30-second video.",
 		"Write a 30-second script with a 6-second cold open.",
 		"Write a full script with a cold open that lasts 6 seconds for a 30-second video.",

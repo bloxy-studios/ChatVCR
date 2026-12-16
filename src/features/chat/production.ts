@@ -31,46 +31,59 @@ const oceanTopic =
 const durationPattern =
 	/(?:^|[^\d.])(\d+(?:\.\d+)?|\.\d+)\s*(?:-\s*)?(s(?:ec(?:ond)?s?)?|min(?:ute)?s?)\b/gi;
 
-function openingLength(
+function durationScope(
 	text: string,
 	match: RegExpExecArray,
 	hasOpening: boolean,
-): boolean {
-	const after = text.slice(match.index + match[0].length);
-	if (/^\s+cold[ -]open\b/i.test(after)) return true;
+) {
+	const after = text.slice(match.index + match[0].length).trimStart();
 	const before = text.slice(0, match.index).trimEnd();
-	// "For 6 seconds" can time an opening. Once it has a length, or when
-	// "of" introduces the material, "for" describes the larger piece.
-	if (/\bfor$/i.test(before) && (hasOpening || /^\s+of\b/i.test(after)))
-		return false;
+	if (/^cold[ -]open\b/i.test(after)) return "opening";
 	if (
-		/^\s+(?:of\s+)?(?:video|film|short|reel|episode|clip|footage)\b/i.test(
+		/^(?:video|film|short|reel|episode|script|storyboard|shot list)\b/i.test(
 			after,
 		)
 	)
-		return false;
-	return /\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:that |which )?(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
-		before,
-	);
+		return "video";
+	if (
+		/^(?:scenes?|shots?|beats?|each|per (?:scene|shot|beat))\b/i.test(after) ||
+		/\b(?:scenes?|shots?|beats?) (?:of|lasts?|lasting|for)$/i.test(before)
+	)
+		return "beat";
+	// "For 6 seconds" can time an opening. Once it has a length, or when
+	// "of" introduces the material, "for" describes the larger piece.
+	if (
+		(/\bfor$/i.test(before) && (hasOpening || /^of\b/i.test(after))) ||
+		/^(?:of\s+)?(?:video|film|short|reel|episode|clip|footage)\b/i.test(after)
+	)
+		return "other";
+	if (
+		/\bcold[ -]open(?:\s+(?:script|narration))?(?:[,:–—-]|\s+(?:that |which )?(?:is|lasts?|runs?|for|to|at|should (?:be|last)))?$/i.test(
+			before,
+		)
+	)
+		return "opening";
+	return "other";
 }
 
 function requestedTiming(text: string, openingOnly: boolean) {
-	const durations = text.matchAll(durationPattern);
-	const hasColdOpen = /\bcold[ -]open\b/i.test(text);
-	// A request can specify both the opening length and the whole video length.
+	// Prefer the named production's runtime over an unlabeled duration.
+	// A timed scene or shot is only a part of the production.
 	let opening: number | undefined;
 	let video: number | undefined;
-	for (const match of durations) {
+	let fallback: number | undefined;
+	for (const match of text.matchAll(durationPattern)) {
+		const scope = durationScope(text, match, opening !== undefined);
+		if (scope === "beat") continue;
 		const seconds = Math.round(
 			Number(match[1]) * (/^m/i.test(match[2]) ? 60 : 1),
 		);
-		if (hasColdOpen && openingLength(text, match, opening !== undefined))
-			opening = Math.max(1, Math.min(600, seconds));
-		else video ??= seconds;
-		if (!hasColdOpen) break;
+		if (scope === "opening") opening = Math.max(1, Math.min(600, seconds));
+		else if (scope === "video") video ??= seconds;
+		else fallback ??= seconds;
 	}
 	return {
-		video,
+		video: video ?? fallback,
 		standalone: openingOnly ? (opening ?? 10) : undefined,
 		firstCut: opening,
 	};
