@@ -367,6 +367,16 @@
       ],
       "project": "creator-1",
       "channelId": "channel-1",
+      "references": [
+        {
+          "id": "asset-5",
+          "version": 1
+        },
+        {
+          "id": "asset-8",
+          "version": 1
+        }
+      ],
       "brief": {
         "topic": "Why the ocean glows",
         "audience": "Curious viewers",

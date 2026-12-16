@@ -96,7 +96,9 @@ test("Create a section and move a chat", async ({ page }) => {
 	await page.locator(".tasks .more").click();
 	await expect(page.locator(".tasks .type")).toHaveCount(6);
 	await page.getByText("Transcripts", { exact: true }).click();
-	await expect(page.getByText("After dark on the reef")).toBeVisible();
+	await expect(
+		page.locator(".tasks").getByText("After dark on the reef"),
+	).toBeVisible();
 	await capture(page, "sources");
 	await page.keyboard.press("Escape");
 	await page.getByLabel("Jump to latest").click();

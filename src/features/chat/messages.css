@@ -6,6 +6,7 @@
 	scrollbar-width: none;
 }
 .transcript {
+	--end-gap: 56px;
 	width: min(736px, 100% - 54px);
 	margin: auto;
 	font-size: 14px;
@@ -13,7 +14,11 @@
 	line-height: 23px;
 	overflow-wrap: anywhere;
 	color: var(--white);
-	padding: 38px 0 56px;
+	padding: 38px 0 var(--end-gap);
+}
+/* Fit the first row of references in the existing gap above the composer. */
+.history:has(~ .thread-input .references) .transcript {
+	padding-bottom: max(12px, calc(var(--end-gap) - 40px));
 }
 [data-message] + [data-message] {
 	margin-top: 42px;
@@ -209,7 +214,7 @@ tbody tr:last-child td {
 }
 @container (max-width: 650px) {
 	.transcript {
-		padding-bottom: min(103px, 10vh);
+		--end-gap: min(103px, 10vh);
 	}
 	.bubble {
 		max-width: min(380px, 88%);

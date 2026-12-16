@@ -88,6 +88,47 @@ test("Tide Notes uses only the selected two openings, removes one and starts cle
 	await expect(page.locator(".reference")).toHaveCount(0);
 	await expect(input(page)).toHaveValue("");
 });
+test("the saved ocean chat restores both excerpts and remembers an explicit removal", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await button(page, "Recents").click();
+	await button(page, "Why the ocean glows").click();
+	await button(page, "ChatVCR Work").click();
+	await input(page).fill(sample.question);
+	await input(page).press("Enter");
+	await expect(page.locator(".citations button")).toHaveCount(2);
+	await expect(page.locator(".answer").last()).toContainText(
+		sample.expectedExcerpt,
+	);
+	// Older profiles kept the selection on the turns but not the thread index.
+	await page.evaluate(() => {
+		const key = "chatvcr-preview-v1";
+		const state = JSON.parse(localStorage.getItem(key) ?? "{}");
+		const chat = state.data.chats.find(
+			(item: { id: string }) => item.id === "chat-1",
+		);
+		chat.references = [];
+		localStorage.setItem(key, JSON.stringify(state));
+	});
+	await page.reload();
+	await button(page, "Recents").click();
+	await button(page, "Why the ocean glows").click();
+	await button(page, "Remove After dark on the reef").click();
+	await button(page, "Remove The light under the waves").click();
+	await input(page).fill(sample.question);
+	await input(page).press("Enter");
+	await expect(page.locator(".answer").last()).toContainText(
+		"I need a transcript",
+	);
+	await page.reload();
+	await button(page, "Recents").click();
+	await button(page, "Why the ocean glows").click();
+	await expect(page.locator(".answer").last()).toContainText(
+		"I need a transcript",
+	);
+	await expect(page.locator(".reference")).toHaveCount(0);
+});
 test("Work uses the selected Library storyboard to produce video prompts", async ({
 	page,
 }) => {

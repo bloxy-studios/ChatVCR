@@ -98,7 +98,12 @@ export function useChat(store: Store) {
 	current.current = { active, temporary };
 	const controllers = useRef<Pending>({});
 	const id = temporary ? temporaryId : active;
-	const saved = data.chats.find((c) => c.id === id);
+	const saved = temporary ? undefined : data.chats.find((c) => c.id === id);
+	const history = useMessages(store, saved);
+	// Earlier demo profiles only stored the selection on individual turns.
+	const references = saved?.references?.length
+		? saved.references
+		: lastUserReferences(history.messages ?? []);
 	const chat: Chat | undefined = temporary
 		? {
 				id,
@@ -110,10 +115,10 @@ export function useChat(store: Store) {
 				tags: [],
 				outputs: privateOutputs,
 				sources: [],
-				references: lastUserReferences(local),
+				references,
 				brief: privateBrief,
 			}
-		: saved;
+		: saved && { ...saved, references };
 	const draft = drafts[id] ?? {
 		...blank,
 		mode: chat?.mode ?? "work",
@@ -122,7 +127,6 @@ export function useChat(store: Store) {
 	};
 	const service = data.id === "demo" ? demoService : unconfiguredService;
 	const thread = temporary ? local.length > 0 : !!saved;
-	const history = useMessages(store, saved);
 	function update(change: Partial<Draft>) {
 		setDrafts((prev) => ({
 			...prev,
