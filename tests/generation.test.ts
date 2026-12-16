@@ -105,13 +105,6 @@ test("actual demo adapter remaps the fixture, persists exact app files and carri
 	expect(answer.text).toContain("10–");
 	expect(answer.text).toContain("45s");
 	expect(answer.text).not.toContain("The footprint");
-	const alternate = await generate({
-		...start,
-		request: { ...request, text: "What’s a cold open?" },
-		service: fast,
-	});
-	expect(alternate.reply?.response.blocks).toHaveLength(1);
-	expect(alternate.text).toContain("cold open");
 	const offline = await generate({ ...start, service: unconfiguredService });
 	expect(offline.text).toContain("No creator assistant");
 	expect(offline.reply?.files).toHaveLength(0);
@@ -132,6 +125,27 @@ test("a new Work request after the sample creates the requested storyboard", asy
 	expect(relatedSelection([prompt, first, result])).toBeUndefined();
 });
 
+test("cold open definitions stream as prose without creating a Work brief or script", async () => {
+	for (const text of [
+		"What does cold open mean?",
+		"What does a cold-open mean?",
+		"What does “cold open” mean?",
+		"What’s a cold open?",
+		"Define the cold open.",
+	]) {
+		const result = await generate({
+			...start,
+			request: { ...request, text },
+			service: fast,
+		});
+		expect(result.reply.response.blocks.map((b) => b.type)).toEqual([
+			"markdown",
+		]);
+		expect(result.text).toContain("before the title or introduction");
+		expect(result.brief).toBeUndefined();
+		expect(result.outputs).toBeUndefined();
+	}
+});
 test("writing a cold open produces an editable script", async () => {
 	const result = await generate({
 		...start,

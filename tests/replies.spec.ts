@@ -548,6 +548,33 @@ test("Stop retains text, retry creates an isolated version, and navigation uses 
 	await expect(page.locator(".bubble")).toHaveCount(2);
 });
 
+test("asking for a definition between drafts preserves the opening and full video brief", async ({
+	page,
+}) => {
+	await page.goto("/");
+	const turns = page.locator(".rich");
+	const drafts = page.locator(".answer .attachment");
+	await send(
+		page,
+		"Write a cold open script for a 30-second video about fossils. The cold open is 6 seconds long.",
+	);
+	await expect(drafts).toHaveCount(1);
+	await expect(turns.first()).toContainText("00:00 – 00:06 · Cold open");
+	await expect(turns.first()).not.toContainText("Payoff");
+	await send(page, "What does cold open mean?");
+	await expect(button(page, "Try again")).toHaveCount(2);
+	await expect(turns.last()).toContainText("before the title or introduction");
+	await expect(drafts).toHaveCount(1);
+	await send(page, "Now write the full script.");
+	await expect(drafts).toHaveCount(2);
+	await expect(turns.last()).toContainText("fossils · 30 seconds");
+	await expect(turns.last()).toContainText("00:30 · Loop");
+	await drafts.first().click();
+	await expect(page.getByLabel("Edit draft")).toHaveValue(
+		/00:00 – 00:06 · Cold open/,
+	);
+});
+
 test("copy and edit a question without losing its answer or an unrelated composer draft", async ({
 	page,
 }) => {

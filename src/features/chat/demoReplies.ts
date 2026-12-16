@@ -75,8 +75,14 @@ async function* sampleStream(
 // Only explicit demo commands and complete follow-ups opt into a sample.
 // The composer can append an offered suggestion on its own line.
 function exampleFor({ text, selection }: ProviderRequest) {
+	const question = text.trim().replace(/\s+/g, " ");
 	if (
-		/^(?:what(?:['’]s| is)|define|explain) (?:a )?cold open[.?!]?$/i.test(text)
+		/^(?:what(?:['’]s| is)|define|explain) (?:(?:a|the) )?["“'‘]?cold[ -]open["”'’]?[.?!]?$/i.test(
+			question,
+		) ||
+		/^what does (?:(?:a|the) )?["“'‘]?cold[ -]open["”'’]? mean[.?!]?$/i.test(
+			question,
+		)
 	)
 		return "definition";
 	if (/^\/table$/i.test(text)) return "table";
