@@ -1,0 +1,173 @@
+.float,
+dialog,
+.toast {
+	background: var(--panel);
+	border: 1px solid var(--surface-menu-border);
+	border-radius: 16px;
+	box-shadow: var(--shadow);
+	font: var(--control);
+	letter-spacing: -0.04px;
+	color: var(--white);
+}
+.float {
+	position: fixed;
+	z-index: 10;
+	padding: 5px;
+	max-width: calc(100vw - 12px);
+	max-height: calc(100vh - 12px);
+	overflow: auto;
+}
+.menu-row {
+	height: 28.5px;
+	width: 100%;
+	padding: 0 8px 0 7px;
+	gap: 6px;
+}
+.menu-row .truncate {
+	margin-right: auto;
+}
+.menu-row:enabled:hover,
+.menu-row[aria-expanded="true"],
+.menu-row:focus-visible {
+	background: var(--surface-menu-highlight);
+}
+.menu-row .icon,
+.hint {
+	color: var(--text-body);
+}
+.menu-row[aria-expanded] .icon:last-child,
+.hint,
+.menu-heading {
+	color: var(--muted);
+}
+.menu-row[aria-checked="true"] .icon:last-child {
+	color: var(--white);
+}
+.menu-heading {
+	padding: 5px 10px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	letter-spacing: 0.15px;
+}
+hr,
+.divider:before {
+	border: 0;
+	height: 1px;
+	margin: 4px 9px;
+	background: var(--line);
+}
+.divider {
+	margin-top: 9px;
+	position: relative;
+}
+.divider:before {
+	content: "";
+	position: absolute;
+	inset: -9px 0 auto;
+}
+.actions .menu-row {
+	height: 31.5px;
+	padding: 0 9px;
+	gap: 7px;
+}
+.actions .menu-heading {
+	padding-top: 5px;
+	padding-bottom: 5px;
+}
+dialog {
+	padding: 0;
+	width: 380px;
+	border: 0;
+	max-width: calc(100% - 24px);
+	border-radius: 20px;
+}
+dialog:has(.comparison) {
+	width: 776px;
+}
+dialog::backdrop {
+	background: #0009;
+}
+.dialog-body {
+	padding: 20px;
+}
+.dialog-body > .bar {
+	height: 24px;
+	margin-bottom: 20px;
+}
+.dialog-body h2 {
+	font-size: 19px;
+	line-height: 24px;
+	font-weight: 600;
+	letter-spacing: -0.2px;
+}
+.dialog-body input {
+	height: 42px;
+	border-radius: 10px;
+	width: 100%;
+	border: 1px solid var(--border-control);
+	padding: 0 10px;
+	background: var(--surface-accessory);
+	font-size: 14px;
+}
+.dialog-body input:focus {
+	outline: 1px solid var(--border-focused);
+	outline-offset: -1px;
+}
+.chips {
+	gap: 6px;
+	margin: 10px 0 24px;
+}
+.chips button,
+.buttons button {
+	border: 1px solid var(--border-control);
+	padding: 0 11px;
+	height: 28px;
+	border-radius: 20px;
+	color: var(--text-body);
+}
+.buttons {
+	justify-content: flex-end;
+	gap: 8px;
+}
+.buttons button {
+	height: 36px;
+	min-width: 78px;
+	font-weight: 500;
+	justify-content: center;
+	color: var(--white);
+}
+.buttons button:last-child {
+	width: 84px;
+	background: white;
+	color: var(--text-inverse);
+}
+.buttons button:disabled {
+	background: var(--surface-menu-highlight);
+	color: var(--muted);
+	border: none;
+}
+.results {
+	max-height: 45vh;
+	overflow-y: auto;
+	margin-top: 10px;
+}
+.toast {
+	position: fixed;
+	left: 50%;
+	transform: translateX(-50%);
+	bottom: 58px;
+	z-index: 12;
+	min-height: 48px;
+	min-width: 248px;
+	max-width: 95vw;
+	display: flex;
+	align-items: center;
+	padding: 8px 10px 8px 14px;
+	gap: 9px;
+	white-space: normal;
+}
+.toast button {
+	font-weight: 500;
+}

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "id": "reply-ocean-01",
+  "role": "assistant",
+  "blocks": [
+    {
+      "id": "intro",
+      "type": "markdown",
+      "text": "**Start with the footprint.** It gives the viewer a small mystery before you reveal the whole beach. In the Tide Notes clip, each step leaves a trail of blue."
+    },
+    {
+      "id": "evidence",
+      "type": "citation",
+      "sourceId": "asset-5",
+      "startMs": 3000
+    },
+    {
+      "id": "hook",
+      "type": "choice",
+      "label": "Choose an opening",
+      "initial": "footprint",
+      "options": [
+        {
+          "id": "footprint",
+          "label": "The footprint",
+          "description": "My boot just left a trail of stars."
+        },
+        {
+          "id": "wave",
+          "label": "The wave",
+          "description": "The sea just switched on the lights."
+        }
+      ]
+    },
+    {
+      "id": "plan-footprint",
+      "type": "shotPlan",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "footprint"
+      },
+      "title": "First 10 seconds",
+      "shots": [
+        {
+          "startMs": 0,
+          "endMs": 3000,
+          "visual": "Maya steps onto wet sand.",
+          "narration": "My boot just left a trail of stars."
+        },
+        {
+          "startMs": 3000,
+          "endMs": 6000,
+          "visual": "Push in on the blue footprint.",
+          "narration": "Watch what happens when I stop."
+        },
+        {
+          "startMs": 6000,
+          "endMs": 10000,
+          "visual": "Hold as the glow fades.",
+          "narration": "The light fades until I move again."
+        }
+      ]
+    },
+    {
+      "id": "file-footprint",
+      "type": "file",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "footprint"
+      },
+      "assetId": "md-footprint"
+    },
+    {
+      "id": "json-footprint",
+      "type": "code",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "footprint"
+      },
+      "language": "json",
+      "title": "Video prompt",
+      "code": "{\n  \"format\": \"9:16\",\n  \"shot\": \"Low angle on the glowing footprint\",\n  \"motion\": \"Slow push in\",\n  \"duration\": 3\n}"
+    },
+    {
+      "id": "plan-wave",
+      "type": "shotPlan",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "wave"
+      },
+      "title": "First 10 seconds",
+      "shots": [
+        {
+          "startMs": 0,
+          "endMs": 3000,
+          "visual": "Frame the dark horizon.",
+          "narration": "The sea just switched on the lights."
+        },
+        {
+          "startMs": 3000,
+          "endMs": 6000,
+          "visual": "Follow the crest as it breaks.",
+          "narration": "See that blue line?"
+        },
+        {
+          "startMs": 6000,
+          "endMs": 10000,
+          "visual": "Track the foam to Maya’s boots.",
+          "narration": "It travels all the way to my feet."
+        }
+      ]
+    },
+    {
+      "id": "file-wave",
+      "type": "file",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "wave"
+      },
+      "assetId": "md-wave"
+    },
+    {
+      "id": "json-wave",
+      "type": "code",
+      "when": {
+        "choiceId": "hook",
+        "optionId": "wave"
+      },
+      "language": "json",
+      "title": "Video prompt",
+      "code": "{\n  \"format\": \"9:16\",\n  \"shot\": \"Wide shot of a dark shoreline\",\n  \"motion\": \"Follow the breaking wave\",\n  \"duration\": 3\n}"
+    },
+    {
+      "id": "follow",
+      "type": "suggestions",
+      "items": [
+        "Write the next 35 seconds",
+        "Give Maya a quieter voice"
+      ]
+    }
+  ]
+}

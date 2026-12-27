@@ -1,0 +1,35 @@
+{
+  "userMessage": "Give me two hooks for a Short about glowing waves. Show me how to film the first 10 seconds.",
+  "sourceRegistry": {
+    "asset-5": {
+      "title": "After dark on the reef",
+      "channel": "Tide Notes",
+      "segments": [
+        {
+          "startMs": 0,
+          "text": "Watch the sand under my feet."
+        },
+        {
+          "startMs": 3000,
+          "text": "Each step leaves a tiny trail of blue."
+        },
+        {
+          "startMs": 8000,
+          "text": "Look closer and you’ll see the light move with the water."
+        }
+      ]
+    }
+  },
+  "fileRegistry": {
+    "md-footprint": {
+      "name": "Footprint_opening.md",
+      "mime": "text/markdown",
+      "content": "# The footprint\n\nFirst 10 seconds · 9:16\n\n## 00–03s\n\n**Picture** Maya steps onto wet sand.\n\n**Voice** My boot just left a trail of stars.\n\n## 03–06s\n\n**Picture** Push in on the blue footprint.\n\n**Voice** Watch what happens when I stop.\n\n## 06–10s\n\n**Picture** Hold as the glow fades.\n\n**Voice** The light fades until I move again.\n"
+    },
+    "md-wave": {
+      "name": "Wave_opening.md",
+      "mime": "text/markdown",
+      "content": "# The wave\n\nFirst 10 seconds · 9:16\n\n## 00–03s\n\n**Picture** Frame the dark horizon.\n\n**Voice** The sea just switched on the lights.\n\n## 03–06s\n\n**Picture** Follow the crest as it breaks.\n\n**Voice** See that blue line?\n\n## 06–10s\n\n**Picture** Track the foam to Maya’s boots.\n\n**Voice** It travels all the way to my feet.\n"
+    }
+  }
+}

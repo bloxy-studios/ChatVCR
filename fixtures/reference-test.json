@@ -1,0 +1,19 @@
+{
+  "mode": "chat",
+  "sourceIds": [
+    "asset-5",
+    "asset-8"
+  ],
+  "question": "Compare the hooks in my saved videos",
+  "expectedExcerpt": "Both open on the glow. The first directs your eye to the sand under someone’s feet. The second promises a whole beach turning blue. Try moving from a single footprint to the wider wave.",
+  "citations": [
+    {
+      "assetId": "asset-5",
+      "startSeconds": 0
+    },
+    {
+      "assetId": "asset-8",
+      "startSeconds": 0
+    }
+  ]
+}
